@@ -12666,6 +12666,11 @@ const util = {
   step:'setup', period:null, sheet:null, rota:[], report:null, show:'overview', pairs:[], either:[], cats:null
 };
 TW_ROOMS.forEach(r=>{ util.form.rooms[r] = true; });
+// signing out forgets what the report pages read (PAT, initials, times), so the next person on this tab starts clean
+function reportsForget(){
+  Object.assign(tml, {cfg:null, error:'', busy:'', step:'setup', period:null, sheet:null, lines:[], report:null, pairs:[], either:[], rm:null, co:null, li:null, add:[], off:[]});
+  Object.assign(util, {cfg:null, error:'', busy:'', step:'setup', period:null, sheet:null, rota:[], report:null, pairs:[], either:[], cats:null});
+}
 
 /* ---- the sums (no screen, no network: the tests run these directly) ---- */
 function utilFilled(v){ return !(v==null || v==='' || v===0 || String(v).trim()===''); }
@@ -15403,6 +15408,7 @@ function signOut(){
   welcomeCancel();
   closePinDlg(); closePw();
   if(typeof closeSetPw==='function') closeSetPw();
+  if(typeof reportsForget==='function') reportsForget();
   paintName(); showLogin();
 }
 

@@ -460,6 +460,8 @@ SharePoint sheet plus the rota's List starts. Yasar's rules:
   terms) and surgeon. Surgeon spellings use the TML Report's decisions.
 - **Sums:** `utilBuild` has no screen or network; screen, PDF, Excel (8 tabs) and CSV draw from
   `utilTables`. Names and dates of birth are dropped as the sheet is read (`tmlNormRows`).
+- **Signing out forgets** what this page and the TML Report read (`reportsForget`, called by
+  `signOut`), so the next person on that tab starts clean. The chosen period is kept.
 - The original Excel prototype was never kept up to date (newer companies, anaesthetists, Theatre 1 and
   the Minor Op Room are missing from it), so every list comes from live data.
 
