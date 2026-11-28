@@ -121,6 +121,7 @@
   nav a[data-view=services]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18'/%3E%3C/svg%3E")}
   nav a[data-view=billing]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h4'/%3E%3C/svg%3E")}
   nav a[data-view=tml]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E")}
+  nav a[data-view=util]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l3 2M9 2h6'/%3E%3C/svg%3E")}
   nav a[data-view=itemusage]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.3-4.3'/%3E%3C/svg%3E")}
   nav a[data-view=security]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E")}
   nav a[data-view=users]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6 6 0 0 0-2.5-5'/%3E%3C/svg%3E")}
@@ -844,6 +845,7 @@
       <a href="#services" data-view="services">Services</a>
       <a href="#billing" data-view="billing">Surgeon billing report</a>
       <a href="#tml" data-view="tml">TML Report</a>
+      <a href="#util" data-view="util">Theatre Utilization</a>
       <a href="#itemusage" data-view="itemusage" class="navdup">Item usage search</a>
     </div>
     <div class="navsec" data-navgrp="admin" role="button" tabindex="0" aria-expanded="true" aria-controls="navgrp-admin" onclick="toggleNavGroup('admin')" onkeydown="navGroupKey(event,'admin')"><span>Admin</span><span class="navchev" aria-hidden="true">▾</span></div>
@@ -11863,12 +11865,16 @@ function tmlSimilar(a, b){
   }
   return 1 - p[b.length]/Math.max(a.length, b.length);
 }
-function tmlLookAlike(a, b){
+// loose: for anaesthetists, whose names are written many ways (a letter different, an initial added, a surname alone)
+function tmlLookAlike(a, b, loose){
   if(tmlKey(a)===tmlKey(b)) return false;
   const x = tmlBare(a), y = tmlBare(b);
   if(!x || !y) return false;
-  const lx = x.split(' ').pop(), ly = y.split(' ').pop();
-  return lx===ly || tmlSimilar(lx, ly)>=0.8 || tmlSimilar(x, y)>=0.8;
+  const lx = x.split(' ').pop(), ly = y.split(' ').pop(), th = loose ? 0.75 : 0.8;
+  if(lx===ly || tmlSimilar(lx, ly)>=th || tmlSimilar(x, y)>=th) return true;
+  if(!loose) return false;
+  const wx = x.split(' '), wy = y.split(' ');
+  return (wx.length===1 && wx[0].length>=3 && wy.includes(wx[0])) || (wy.length===1 && wy[0].length>=3 && wx.includes(wy[0]));
 }
 function tmlDecision(a, b){
   const [x, y] = [tmlKey(a), tmlKey(b)].sort();
@@ -12028,9 +12034,9 @@ async function tmlReread(){
 }
 
 /* ---- corrections to the SharePoint sheet ---- */
-async function tmlApply(fixes){
+async function tmlApply(fixes, logRpc){
   let done = 0, changed = 0, failed = 0;
-  const log = [], label = c => c===TW_COL.surgeonName ? 'Surgeon' : c===TW_COL.surgeon2 ? 'Second surgeon' : c===TW_COL.theatreNumber ? 'Theatre' : (TML_TIMES.find(([k])=>TW_COL[k]===c)||[])[1] || String(c);
+  const log = [], label = c => c===TW_COL.surgeonName ? 'Surgeon' : c===TW_COL.surgeon2 ? 'Second surgeon' : c===TW_COL.theatreNumber ? 'Theatre' : c===TW_COL.anaesthetistName ? 'Anaesthetist' : (TML_TIMES.find(([k])=>TW_COL[k]===c)||[])[1] || String(c);
   for(let i=0; i<fixes.length; i+=TML_FIX_MAX){
     const batch = fixes.slice(i, i+TML_FIX_MAX);
     const resp = await fetch(THEATRE_WORKER_URL, {method:'POST', headers:await twHeaders(true), body:JSON.stringify({action:'fixCells',
@@ -12046,7 +12052,7 @@ async function tmlApply(fixes){
       else failed++;
     });
   }
-  if(log.length){ try{ await tmlRpc('tml_log_fixes', {p:log}); }catch(e){} }
+  if(log.length){ try{ await tmlRpc(logRpc || 'tml_log_fixes', {p:log}); }catch(e){} }
   return {done, changed, failed};
 }
 function tmlApplyMessage(r){
@@ -12631,6 +12637,518 @@ async function tmlLiDelete(){
     render();
     toast('List deleted');
   }catch(e){ toast('Could not delete: '+e.message); }
+}
+
+/* ---------------- Theatre Utilization (developer, or anyone ticked for util.view) ----------------
+   Theatre times from the SharePoint sheet (through the Worker), "List starts" from the rota.
+   - Anaesthetic time = into theatre → anaesthetic ready; then anaesthetic ready → knife to skin;
+     surgery = knife → finished suturing; time in theatre = into theatre → into recovery.
+   - Available time, per theatre per day = the first patient's Time sent → the last patient into
+     recovery. Utilisation = the time patients were in theatre ÷ that.
+   - Time lost before the first patient = the rota's List starts (staff start) → first Time sent.
+   - Ward stay and recovery use complete records only, and the report says how many that is.
+   - A procedure is in ONE group: Locals (local anaesthetic) first, then keyword groups; two main
+     groups = Combined; an add-on group (liposuction) counts only when nothing else matches.
+   - Names and dates of birth are dropped as the sheet is read (tmlNormRows). Anaesthetist names can
+     be corrected in SharePoint (Worker fixCells, anaesthetist column only for util.view). */
+const UTIL_TYPES = ['General', 'Local', 'Sedation', 'Other / not recorded'];
+const UTIL_NO_ANAES = /^(la|na|n\/a|none|nil|-+|local|no anaesthetist|not applicable)$/i;
+const UTIL_NO_ANAES_LABEL = 'No anaesthetist (local)';
+const UTIL_FIELDS = [[TW_COL.theatreNumber,'Theatre'],[TW_COL.surgeonName,'Surgeon'],[TW_COL.anaesthetistName,'Anaesthetist'],[TW_COL.anaestheticType,'Anaesthesia'],
+  [TW_COL.timeSent,'Time sent'],[TW_COL.intoTheatre,'Into theatre'],[TW_COL.anaStarted,'Anaesthetic started'],[TW_COL.anaReady,'Anaesthetic ready'],
+  [TW_COL.knifeToSkin,'Knife to skin'],[TW_COL.finishedSuturing,'Finished suturing'],[TW_COL.intoRecovery,'Into recovery'],
+  [TW_COL.outRecovery,'Out of recovery'],[TW_COL.intoWard,'Into ward'],[TW_COL.timeDischarge,'Time of discharge'],[TW_COL.dateDischarge,'Date of discharge'],[TW_COL.dayCase,'Day case / overnight']];
+const UTIL_WARD = [[TW_COL.outRecovery,'Out of recovery'],[TW_COL.intoWard,'Into ward'],[TW_COL.timeDischarge,'Time of discharge'],[TW_COL.dateDischarge,'Date of discharge']];
+const UTIL_SECTIONS = ['overview','utilisation','theatres','surgeons','anaesthetists','categories','completeness','missing'];
+const util = {
+  tab:'run', cfg:null, loading:false, error:'', busy:'',
+  form:{mode:'month', day:'', week:'', month:'', from:'', to:'', rooms:{}, type:'', companyId:'', surgeon:''},
+  step:'setup', period:null, sheet:null, rota:[], report:null, show:'overview', pairs:[], either:[], cats:null
+};
+TW_ROOMS.forEach(r=>{ util.form.rooms[r] = true; });
+
+/* ---- the sums (no screen, no network: the tests run these directly) ---- */
+function utilFilled(v){ return !(v==null || v==='' || v===0 || String(v).trim()===''); }
+function utilTypeOf(r){
+  const t = String(r.cells[TW_COL.anaestheticType]||'').trim().toLowerCase();
+  if(t.startsWith('gen')) return 'General';
+  if(t.startsWith('loc')) return 'Local';
+  if(t.startsWith('sed')) return 'Sedation';
+  return 'Other / not recorded';
+}
+function utilAnaesOf(r, aliases){
+  const raw = String(r.cells[TW_COL.anaesthetistName]==null ? '' : r.cells[TW_COL.anaesthetistName]).trim();
+  if(!raw || UTIL_NO_ANAES.test(raw)) return '';
+  return tmlCanon(raw, aliases);
+}
+function utilWords(p){ return String(p==null?'':p).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+function utilMatch(text, kw){
+  const k = utilWords(kw);
+  if(!k) return false;
+  if(k.includes(' ')) return (' '+text+' ').includes(' '+k+' ');
+  const words = text.split(' ');
+  return k.length<=3 ? words.includes(k) : words.some(w=>w.startsWith(k));     // BA, BBR: whole words only
+}
+function utilCategory(r, cats){
+  if(utilTypeOf(r)==='Local') return 'Locals';
+  const text = utilWords(r.procedure);
+  const hit = (cats||[]).filter(c=>(c.keywords||[]).some(k=>utilMatch(text, k)));
+  const main = hit.filter(c=>!c.addon);
+  if(main.length>1) return 'Combined';
+  if(main.length===1) return main[0].name;
+  return hit.length ? hit[0].name : 'Other';
+}
+// a date as the sheet may hold it (an Excel date, 2026-03-10, or typed as 10/03/2026) as yyyy-mm-dd, else ''
+function utilIso(v){
+  const s = String(v==null?'':v).trim(), m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  return m ? m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0') : '';
+}
+function utilTimes(r){
+  const T = c => tmlT(r, c), d = (a, b) => (a!=null && b!=null && b>=a) ? b-a : null;
+  const sent = T(TW_COL.timeSent), into = T(TW_COL.intoTheatre), ready = T(TW_COL.anaReady), knife = T(TW_COL.knifeToSkin),
+    sut = T(TW_COL.finishedSuturing), rec = T(TW_COL.intoRecovery), out = T(TW_COL.outRecovery), ward = T(TW_COL.intoWard), dis = T(TW_COL.timeDischarge);
+  let wardStay = null;
+  const dd = utilIso(twCellDisplay(TW_COL.dateDischarge, r.cells[TW_COL.dateDischarge]));
+  if(ward!=null && dis!=null && /^\d{4}-\d{2}-\d{2}$/.test(dd) && /^\d{4}-\d{2}-\d{2}$/.test(r.date)){
+    const days = Math.round((Date.parse(dd+'T00:00:00Z') - Date.parse(r.date+'T00:00:00Z'))/86400000);
+    const m = days*1440 + dis - ward;
+    if(days>=0 && days<=60 && m>=0) wardStay = m;
+  }
+  return {sent, into, ready, knife, sut, rec, out, anaes:d(into, ready), prep:d(ready, knife), surgery:d(knife, sut), theatre:d(into, rec), recovery:d(rec, out), wardStay};
+}
+function utilAvg(list){ const v = list.filter(x=>x!=null && isFinite(x)); return v.length ? Math.round(v.reduce((a,b)=>a+b, 0)/v.length) : null; }
+function utilPct(a, b){ return b>0 ? Math.round(1000*a/b)/10 : null; }
+function utilBuild(o){
+  const inRange = d => d>=o.from && d<=o.to;
+  const allRooms = TW_ROOMS.every(x=>o.rooms.includes(x));
+  const roomOk = r => o.rooms.includes(r.room) || (!r.room && allRooms);
+  const base = o.rows.filter(r=>inRange(r.date) && roomOk(r));
+  const enrich = r => { const t = utilTimes(r); return {r, t, type:utilTypeOf(r), anaes:utilAnaesOf(r, o.anaesAliases), cat:utilCategory(r, o.cats), surgeon:r.surgeon}; };
+  const all = base.map(enrich);
+  const keep = p => (!o.type || p.type===o.type) && (!o.surgeons || o.surgeons.has(tmlKey(p.surgeon)));
+  const pts = all.filter(keep);
+  const wardDone = p => p.t.wardStay!=null;
+  const recDone = p => p.t.recovery!=null;
+
+  // overview, one column per kind of anaesthesia
+  const cols = [['All', pts]].concat(UTIL_TYPES.map(k=>[k, pts.filter(p=>p.type===k)]));
+  const line = (label, f) => [label].concat(cols.map(([,ps])=>f(ps)));
+  const overview = [
+    line('Patients', ps=>ps.length),
+    line('Avg anaesthetic time: into theatre to anaesthetic ready (min)', ps=>utilAvg(ps.map(p=>p.t.anaes))),
+    line('Avg anaesthetic ready to knife to skin (min)', ps=>utilAvg(ps.map(p=>p.t.prep))),
+    line('Avg surgery: knife to skin to finished suturing (min)', ps=>utilAvg(ps.map(p=>p.t.surgery))),
+    line('Avg time in theatre: into theatre to into recovery (min)', ps=>utilAvg(ps.map(p=>p.t.theatre))),
+    line('Total time in theatre (hours)', ps=>Math.round(ps.reduce((a,p)=>a+(p.t.theatre||0), 0)/6)/10),
+    line('Avg recovery: into to out of recovery (min, complete records)', ps=>utilAvg(ps.map(p=>p.t.recovery))),
+    line('Recovery records complete', ps=>ps.filter(recDone).length+' of '+ps.length),
+    line('Avg ward stay: into ward to discharge (min, complete records)', ps=>utilAvg(ps.map(p=>p.t.wardStay))),
+    line('Ward records complete', ps=>ps.filter(wardDone).length+' of '+ps.length),
+  ];
+
+  // utilisation: whole theatre-days, for the days the chosen patients were in
+  const days = new Map();
+  all.forEach(p=>{ const k = p.r.date+'|'+p.r.room; if(!days.has(k)) days.set(k, []); days.get(k).push(p); });
+  const rotaStart = new Map(), booked = [];
+  (o.rota||[]).forEach(x=>{
+    const room = TW_ROOMS[Number(x.room)-1];
+    if(!room) return;
+    const date = String(x.date).slice(0,10);
+    if(x.start) rotaStart.set(date+'|'+room, tmlHHMM(x.start));
+    if(x.running && inRange(date) && date<=(o.today||todayISO()) && o.rooms.includes(room) && !days.has(date+'|'+room)) booked.push({date, room});
+  });
+  const udays = [];
+  days.forEach((ps, k)=>{
+    if(!ps.some(keep)) return;
+    const [date, room] = k.split('|');
+    const byIn = ps.filter(p=>p.t.into!=null).sort((a,b)=>a.t.into-b.t.into);
+    const sents = ps.map(p=>p.t.sent).filter(x=>x!=null);
+    const firstSent = sents.length ? Math.min(...sents) : null;
+    const lastIn = byIn.length ? byIn[byIn.length-1] : null;
+    const complete = !!lastIn && lastIn.t.rec!=null;
+    const lastOut = complete ? Math.max(...ps.map(p=>p.t.rec).filter(x=>x!=null)) : null;
+    const inUse = ps.reduce((a,p)=>a+(p.t.theatre||0), 0);
+    const available = firstSent!=null && lastOut!=null && lastOut>firstSent ? lastOut-firstSent : null;
+    const listStart = rotaStart.has(k) ? rotaStart.get(k) : null;
+    const gaps = [];
+    for(let i=1; i<byIn.length; i++){ const prev = byIn[i-1].t.rec; if(prev!=null && byIn[i].t.into>=prev) gaps.push(byIn[i].t.into-prev); }
+    udays.push({date, room:room||'No theatre', surgeons:[...new Set(ps.map(p=>p.surgeon).filter(Boolean))].join(' / '), patients:ps.length,
+      listStart, firstSent, lost:listStart!=null && firstSent!=null ? firstSent-listStart : null, lastOut, available, inUse,
+      idle:available!=null ? Math.max(0, available-inUse) : null, pct:available!=null ? utilPct(inUse, available) : null, gaps, complete});
+  });
+  udays.sort((a,b)=>a.date.localeCompare(b.date) || a.room.localeCompare(b.room));
+
+  const theatres = [...new Set(udays.map(u=>u.room))].sort().map(room=>{
+    const us = udays.filter(u=>u.room===room), done = us.filter(u=>u.available!=null);
+    const inUse = done.reduce((a,u)=>a+u.inUse, 0), avail = done.reduce((a,u)=>a+u.available, 0);
+    return {room, days:us.length, patients:us.reduce((a,u)=>a+u.patients, 0), hoursInUse:Math.round(inUse/6)/10, hoursAvailable:Math.round(avail/6)/10,
+      pct:utilPct(inUse, avail), lost:utilAvg(us.map(u=>u.lost)), lostDays:us.filter(u=>u.lost!=null).length, turnaround:utilAvg([].concat(...us.map(u=>u.gaps))), incomplete:us.length-done.length};
+  });
+  const group = (keyOf, rowOf) => {
+    const m = new Map();
+    pts.forEach(p=>{ const k = keyOf(p); if(!m.has(k)) m.set(k, []); m.get(k).push(p); });
+    return [...m.entries()].map(([k, ps])=>rowOf(k, ps)).sort((a,b)=>b[1]-a[1] || String(a[0]).localeCompare(String(b[0])));
+  };
+  const types = ps => ['General','Local','Sedation'].map(k=>ps.filter(p=>p.type===k).length);
+  const surgeons = group(p=>p.surgeon||'Not recorded', (k, ps)=>[k, ps.length, ...types(ps), utilAvg(ps.map(p=>p.t.surgery)), utilAvg(ps.map(p=>p.t.theatre)), utilAvg(ps.map(p=>p.t.wardStay)), ps.filter(wardDone).length+' of '+ps.length]);
+  const anaesthetists = group(p=>p.anaes||UTIL_NO_ANAES_LABEL, (k, ps)=>[k, ps.length, utilAvg(ps.map(p=>p.t.anaes)), utilAvg(ps.map(p=>p.t.prep)), utilAvg(ps.map(p=>p.t.recovery)), utilAvg(ps.map(p=>p.t.wardStay)), ps.filter(wardDone).length+' of '+ps.length]);
+  const categories = group(p=>p.cat, (k, ps)=>[k, ps.length, ...types(ps), utilAvg(ps.map(p=>p.t.surgery)), utilAvg(ps.map(p=>p.t.theatre)), utilAvg(ps.map(p=>p.t.recovery))]);
+  const other = {};
+  pts.filter(p=>p.cat==='Other').forEach(p=>{ const k = utilWords(p.r.procedure) || '(blank)'; other[k] = (other[k]||0)+1; });
+
+  // data completeness, by month
+  const months = [...new Set(pts.map(p=>p.r.date.slice(0,7)))].sort();
+  const pctOf = (ps, col) => ps.length ? utilPct(ps.filter(p=>utilFilled(p.r.cells[col])).length, ps.length) : null;
+  const completeness = UTIL_FIELDS.map(([col, label])=>[label, pctOf(pts, col)].concat(months.map(m=>pctOf(pts.filter(p=>p.r.date.startsWith(m)), col))));
+  const missing = pts.filter(p=>UTIL_WARD.some(([c])=>!utilFilled(p.r.cells[c])))
+    .map(p=>({date:p.r.date, room:p.r.room, pid:p.r.pid, initials:p.r.initials, surgeon:p.surgeon, what:UTIL_WARD.filter(([c])=>!utilFilled(p.r.cells[c])).map(([,l])=>l).join(', ')}))
+    .sort((a,b)=>a.date.localeCompare(b.date) || a.room.localeCompare(b.room));
+  const done = udays.filter(u=>u.available!=null);
+  const totalUse = done.reduce((a,u)=>a+u.inUse, 0), totalAvail = done.reduce((a,u)=>a+u.available, 0);
+  return {from:o.from, to:o.to, patients:pts.length, wardComplete:pts.filter(wardDone).length, recComplete:pts.filter(recDone).length,
+    pct:utilPct(totalUse, totalAvail), hoursInUse:Math.round(pts.reduce((a,p)=>a+(p.t.theatre||0), 0)/6)/10, lost:utilAvg(udays.map(u=>u.lost)),
+    lostDays:udays.filter(u=>u.lost!=null).length, turnaround:utilAvg([].concat(...udays.map(u=>u.gaps))),
+    overview, util:udays, booked, theatres, surgeons, anaesthetists, categories, other, months, completeness, missing};
+}
+function utilTables(rep){
+  const c = m => m==null ? '' : twClock(m);
+  const types = ['General','Local','Sedation'];
+  return {
+    overview:{title:'Overview', head:['Measure','All'].concat(UTIL_TYPES), money:[], body:rep.overview},
+    utilisation:{title:'Utilisation by day', money:[], head:['Date','Theatre','Surgeons','Patients','List starts','First sent','Lost before first (min)','Last out','Available (min)','In use (min)','Idle (min)','Utilisation %'],
+      body:rep.util.map(u=>[twDateText(u.date), u.room, u.surgeons, u.patients, c(u.listStart), c(u.firstSent), u.lost==null?'':u.lost, u.complete?c(u.lastOut):'No finish time', u.available==null?'':u.available, u.inUse, u.idle==null?'':u.idle, u.pct==null?'':u.pct])
+        .concat(rep.booked.map(b=>[twDateText(b.date), b.room, 'Booked on the rota, no patients', 0, '', '', '', '', '', 0, '', '']))},
+    theatres:{title:'By theatre', money:[], head:['Theatre','Days','Patients','Hours in use','Hours available','Utilisation %','Avg lost before first patient (min)','Days with a List starts time','Avg turnaround (min)','Days with no finish time'],
+      body:rep.theatres.map(t=>[t.room, t.days, t.patients, t.hoursInUse, t.hoursAvailable, t.pct==null?'':t.pct, t.lost==null?'':t.lost, t.lostDays, t.turnaround==null?'':t.turnaround, t.incomplete])},
+    surgeons:{title:'Surgeons', money:[], head:['Surgeon','Patients'].concat(types, ['Avg surgery (min)','Avg time in theatre (min)','Avg ward stay (min)','Ward records complete']), body:rep.surgeons.map(r=>r.map(v=>v==null?'':v))},
+    anaesthetists:{title:'Anaesthetists', money:[], head:['Anaesthetist','Patients','Avg anaesthetic time (min)','Avg ready to knife (min)','Avg recovery (min)','Avg ward stay (min)','Ward records complete'], body:rep.anaesthetists.map(r=>r.map(v=>v==null?'':v))},
+    categories:{title:'Procedure groups', money:[], head:['Group','Patients'].concat(types, ['Avg surgery (min)','Avg time in theatre (min)','Avg recovery (min)']), body:rep.categories.map(r=>r.map(v=>v==null?'':v))},
+    completeness:{title:'Data completeness', money:[], head:['Field','All %'].concat(rep.months.map(m=>{ const [y, mo] = m.split('-'); return new Date(Date.UTC(+y, +mo-1, 1)).toLocaleDateString('en-GB',{month:'short', year:'numeric', timeZone:'UTC'})+' %'; })), body:rep.completeness.map(r=>r.map(v=>v==null?'':v))},
+    missing:{title:'Missing ward times', money:[], head:['Date','Theatre','PAT','Initials','Surgeon','Missing'], body:rep.missing.map(m=>[twDateText(m.date), m.room||'No theatre', m.pid, m.initials, m.surgeon, m.what])}
+  };
+}
+
+/* ---- anaesthetist names ---- */
+function utilNameRows(key){
+  const out = [];
+  (util.sheet||[]).forEach(r=>{ if(tmlKey(r.cells[TW_COL.anaesthetistName])===key) out.push({row:r, col:TW_COL.anaesthetistName}); });
+  return out;
+}
+function utilDecision(a, b){
+  const [x, y] = [tmlKey(a), tmlKey(b)].sort();
+  return ((util.cfg && util.cfg.anaesNames)||[]).find(d=>d.a===x && d.b===y) || null;
+}
+function utilFindPairs(){
+  const p = util.period || {from:'', to:''}, inPeriod = new Set(), all = new Map();
+  (util.sheet||[]).forEach(r=>{
+    const raw = String(r.cells[TW_COL.anaesthetistName]==null?'':r.cells[TW_COL.anaesthetistName]).trim(), k = tmlKey(raw);
+    if(!raw || UTIL_NO_ANAES.test(raw)) return;
+    if(!all.has(k)) all.set(k, raw);
+    if(r.date>=p.from && r.date<=p.to) inPeriod.add(k);
+  });
+  const names = [...all.values()].sort((a,b)=>a.localeCompare(b)), pairs = [], either = [], shortDone = new Set();
+  names.forEach(n=>{
+    const bare = tmlBare(n);
+    if(bare.includes(' ') || !inPeriod.has(tmlKey(n))) return;
+    const opts = names.filter(x=>tmlBare(x).includes(' ') && tmlBare(x).split(' ').pop()===bare && (utilDecision(n, x)||{}).decision!=='different');
+    if(opts.length>=2 && !opts.some(x=>(utilDecision(n, x)||{}).decision==='same')){ either.push({name:n, options:opts, rows:utilNameRows(tmlKey(n))}); shortDone.add(tmlKey(n)); }
+  });
+  for(let i=0; i<names.length; i++) for(let j=i+1; j<names.length; j++){
+    const a = names[i], b = names[j], ka = tmlKey(a), kb = tmlKey(b);
+    if(shortDone.has(ka) || shortDone.has(kb) || (!inPeriod.has(ka) && !inPeriod.has(kb)) || !tmlLookAlike(a, b, true)) continue;
+    const d = utilDecision(a, b);
+    if(d && d.decision==='different') continue;
+    if(d && d.decision==='same'){
+      const wrong = tmlKey(d.canonical)===ka ? b : a, n = utilNameRows(tmlKey(wrong)).length;
+      if(n && tmlKey(wrong)!==tmlKey(d.canonical)) pairs.push({a, b, known:true, canonical:d.canonical, wrong, rows:n});
+      continue;
+    }
+    pairs.push({a, b, known:false, rowsA:utilNameRows(ka).length, rowsB:utilNameRows(kb).length});
+  }
+  util.pairs = pairs; util.either = either;
+}
+async function utilNameSame(i, which){
+  const p = util.pairs[i];
+  if(!p) return;
+  let canonical = which==='a' ? p.a : which==='b' ? p.b : which==='known' ? p.canonical : '';
+  if(which==='typed'){ const el = document.getElementById('utilPairName'+i); canonical = el ? el.value.trim().replace(/\s+/g,' ') : ''; }
+  if(canonical.length<2 || /^[=+\-@]/.test(canonical)){ toast('Enter the correct name'); return; }
+  const wrong = new Set([tmlKey(p.a), tmlKey(p.b)]);
+  wrong.delete(tmlKey(canonical));
+  const fixes = [];
+  wrong.forEach(k=>utilNameRows(k).forEach(x=>fixes.push({row:x.row, col:x.col, value:canonical})));
+  if(!confirm('Use "'+canonical+'"?\n\nThis changes '+fixes.length+' anaesthetist name(s) in the SharePoint sheet.')) return;
+  util.busy = 'Fixing the name in SharePoint…'; render();
+  try{
+    const res = fixes.length ? await tmlApply(fixes, 'util_log_fixes') : {done:0, changed:0, failed:0};
+    await tmlRpc('util_anaes_decide', {p_a:p.a, p_b:p.b, p_decision:'same', p_canonical:canonical});
+    await utilLoad(true);
+    utilRecalc();
+    tmlApplyMessage(res);
+  }catch(e){ toast('Not finished: '+e.message); }
+  util.busy = ''; render();
+}
+async function utilNameDifferent(i){
+  const p = util.pairs[i];
+  if(!p) return;
+  try{ await tmlRpc('util_anaes_decide', {p_a:p.a, p_b:p.b, p_decision:'different'}); await utilLoad(true); utilRecalc(); toast('Remembered as two different anaesthetists'); }
+  catch(e){ toast('Could not save: '+e.message); }
+  render();
+}
+async function utilEitherSave(i){
+  const g = util.either[i];
+  if(!g) return;
+  const fixes = [];
+  g.rows.forEach(x=>{ const el = document.getElementById('utilEither_'+x.row.index); if(el && el.value) fixes.push({row:x.row, col:x.col, value:el.value}); });
+  if(!fixes.length){ toast('Choose an anaesthetist for at least one row'); return; }
+  util.busy = 'Saving to SharePoint…'; render();
+  try{ const res = await tmlApply(fixes, 'util_log_fixes'); utilRecalc(); tmlApplyMessage(res); }catch(e){ toast('Not saved: '+e.message); }
+  util.busy = ''; render();
+}
+
+/* ---- loading and running ---- */
+async function utilLoad(force){
+  if(!LIVE || util.loading || (util.cfg && !force)) return;
+  util.loading = true; util.error = '';
+  if(currentView==='util' && !util.cfg) render();
+  try{
+    util.cfg = await tmlRpc('util_get_config');
+    if(!util.form.month) util.form.month = todayISO().slice(0,7);
+  }catch(e){ util.error = e.message; }
+  util.loading = false;
+  if(util.report) utilRecalc();
+  if(currentView==='util') render();
+}
+function utilTab(t){
+  util.tab = t;
+  if(t==='groups' && !util.cats) util.cats = JSON.parse(JSON.stringify((util.cfg && util.cfg.categories)||[]));
+  render();
+}
+function utilForm(k, v){
+  util.form[k] = v;
+  if(k==='companyId' && v) util.form.surgeon = '';
+  if(k==='surgeon' && v) util.form.companyId = '';
+  if(util.report && util.step!=='setup') utilRecalc();
+  render();
+}
+function utilRoomToggle(room){
+  util.form.rooms[room] = !util.form.rooms[room];
+  if(!TW_ROOMS.some(r=>util.form.rooms[r])) util.form.rooms[room] = true;
+  if(util.report && util.step!=='setup') utilRecalc();
+  render();
+}
+function utilSurgeonSet(){
+  const f = util.form;
+  const aliases = tmlAliases(util.cfg.surgeonNames);
+  if(f.surgeon) return new Set([tmlKey(tmlCanon(f.surgeon, aliases))]);
+  const c = ((util.cfg && util.cfg.companies)||[]).find(x=>x.id===f.companyId);
+  return c ? new Set(c.surgeons.map(n=>tmlKey(tmlCanon(n, aliases)))) : null;
+}
+async function utilGenerate(){
+  const period = tmlPeriod(util.form);
+  if(!period){ toast('Choose the dates for this report'); return; }
+  util.busy = 'Reading the theatre sheet and the rota…'; render();
+  try{
+    await utilLoad(true);
+    util.busy = 'Reading the theatre sheet and the rota…'; render();
+    await utilReadData(period);
+    util.period = period; util.step = 'review';
+    utilRecalc();
+  }catch(e){ toast('Could not build the report: '+e.message); }
+  util.busy = ''; render();
+}
+async function utilReadData(period){
+  const raw = await twGetRows();
+  util.sheet = tmlNormRows(raw, tmlAliases(util.cfg.surgeonNames));
+  util.rota = await tmlRpc('util_rota_starts', {p_from:period.from, p_to:period.to}) || [];
+}
+function utilRecalc(){
+  if(!util.sheet || !util.period || !util.cfg){ util.report = null; return; }
+  const sAliases = tmlAliases(util.cfg.surgeonNames);
+  util.sheet.forEach(r=>{ r.surgeonRaw = String(r.cells[TW_COL.surgeonName]||'').trim(); r.surgeon = tmlCanon(r.surgeonRaw, sAliases); r.room = String(r.cells[TW_COL.theatreNumber]||'').trim(); });
+  util.report = utilBuild({rows:util.sheet, rota:util.rota, from:util.period.from, to:util.period.to, rooms:TW_ROOMS.filter(r=>util.form.rooms[r]),
+    type:util.form.type, surgeons:utilSurgeonSet(), cats:util.cfg.categories, anaesAliases:tmlAliases(util.cfg.anaesNames)});
+  utilFindPairs();
+}
+async function utilReread(){
+  util.busy = 'Reading the sheet again…'; render();
+  try{ await utilLoad(true); await utilReadData(util.period); utilRecalc(); }catch(e){ toast('Could not read the sheet: '+e.message); }
+  util.busy = ''; render();
+}
+
+/* ---- screens ---- */
+function utilView(){
+  if(!util.cfg && !util.loading && !util.error && LIVE) setTimeout(()=>utilLoad(false), 0);
+  const tab = (id, label) => `<button onclick="utilTab('${id}')" style="padding:10px 16px;border:none;border-bottom:3px solid ${util.tab===id?'var(--pine)':'transparent'};background:none;font-weight:${util.tab===id?'700':'600'};font-size:14.5px;cursor:pointer;color:${util.tab===id?'var(--pine)':'var(--ink-soft)'}">${label}</button>`;
+  let body;
+  if(util.error) body = `<div class="gaspanel"><strong>Could not load Theatre Utilization.</strong><div class="sub">${twEsc(util.error)}</div><button class="btn" onclick="utilLoad(true)">Try again</button></div>`;
+  else if(!util.cfg) body = `<div class="sub">Loading…</div>`;
+  else body = util.tab==='groups' ? utilGroupsHtml() : utilRunHtml();
+  return `<div class="tmlroot"><h1>Theatre Utilization</h1>
+    <div class="sub">How each theatre's day is used: theatre times, utilisation, surgeons, anaesthetists, procedure groups and data completeness.</div>
+    <div class="tmltabs">${tab('run','Run a report')}${tab('groups','Procedure groups')}</div>
+    ${util.busy?`<div class="tmlbusy">${twEsc(util.busy)}</div>`:''}
+    ${body}</div>`;
+}
+function utilRunHtml(){
+  const steps = [['setup','1. Choose'],['review','2. Anaesthetist names'],['report','3. Report']];
+  const bar = `<div class="tmlsteps">${steps.map(([id,l])=>`<span class="${util.step===id?'on':''}">${l}</span>`).join('')}</div>`;
+  if(util.step==='review' && util.report) return bar + utilReviewHtml();
+  if(util.step==='report' && util.report) return bar + utilReportHtml();
+  return bar + utilSetupHtml();
+}
+function utilFiltersHtml(){
+  const f = util.form, opt = (v, l, sel) => `<option value="${twEsc(v)}"${sel?' selected':''}>${twEsc(l)}</option>`;
+  const names = [...new Set(((util.sheet||[]).map(r=>r.surgeon)).concat(...((util.cfg.companies||[]).map(c=>c.surgeons))).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  return `<div class="tmlchips">${TW_ROOMS.map(r=>`<label class="tmlchip${f.rooms[r]?' on':''}"><input type="checkbox" ${f.rooms[r]?'checked':''} onchange="utilRoomToggle('${r}')">${r}</label>`).join('')}</div>
+    <div class="steprow" style="margin-top:10px">
+      <div class="fld"><label>Anaesthesia</label><select id="utilType" onchange="utilForm('type',this.value)">${opt('', 'All', !f.type)}${UTIL_TYPES.map(t=>opt(t, t, f.type===t)).join('')}</select></div>
+      <div class="fld"><label>Company</label><select id="utilCompany" onchange="utilForm('companyId',this.value)">${opt('', 'All', !f.companyId)}${(util.cfg.companies||[]).map(c=>opt(c.id, c.name, c.id===f.companyId)).join('')}</select></div>
+      <div class="fld"><label>Surgeon</label><input id="utilSurgeon" list="utilNames" value="${twEsc(f.surgeon)}" placeholder="All" onchange="utilForm('surgeon',this.value.trim())"><datalist id="utilNames">${names.map(n=>`<option value="${twEsc(n)}">`).join('')}</datalist></div>
+    </div>`;
+}
+function utilSetupHtml(){
+  const f = util.form, period = tmlPeriod(f), opt = (v, l, sel) => `<option value="${twEsc(v)}"${sel?' selected':''}>${twEsc(l)}</option>`;
+  const months = []; { const d = new Date(todayISO()+'T12:00:00Z'); for(let i=0; i<36; i++){ const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth()-i, 1)); months.push([x.toISOString().slice(0,7), x.toLocaleDateString('en-GB',{month:'long', year:'numeric', timeZone:'UTC'})]); } }
+  const dateBox = (k, label) => `<div class="fld"><label>${label}</label><input type="date" value="${twEsc(f[k])}" onchange="util.form['${k}']=this.value;render()"></div>`;
+  return `<div class="gaspanel"><h2>Period</h2>
+      <div class="tmlchips">${TML_PERIODS.map(([id,l])=>`<button class="btn${f.mode===id?' primary':''}" onclick="util.form.mode='${id}';render()">${l}</button>`).join('')}</div>
+      <div class="steprow" style="margin-top:10px">
+        ${f.mode==='date' ? dateBox('day','Date') : ''}${f.mode==='week' ? dateBox('week','Any day in the week') : ''}
+        ${f.mode==='month' ? `<div class="fld"><label>Month</label><select onchange="util.form.month=this.value;render()">${months.map(([v,l])=>opt(v, l, v===f.month)).join('')}</select></div>` : ''}
+        ${f.mode==='custom' ? dateBox('from','From')+dateBox('to','To') : ''}
+      </div>
+      <div class="sub" style="margin:8px 0 0">${period ? 'Report covers '+twDateText(period.from)+(period.to!==period.from?' to '+twDateText(period.to):'') : 'Choose the dates'}</div></div>
+    <div class="gaspanel"><h2>Theatres and filters</h2>${utilFiltersHtml()}</div>
+    <button class="btn primary" id="utilGenerateBtn" onclick="utilGenerate()"${util.busy?' disabled':''}>Continue</button>`;
+}
+function utilReviewHtml(){
+  const pairs = util.pairs.map((p,i)=> p.known
+    ? `<div class="tmlline"><span><strong>${twEsc(p.wrong)}</strong> should be <strong>${twEsc(p.canonical)}</strong> (${p.rows} in the sheet)</span><button class="btn primary" onclick="utilNameSame(${i},'known')">Fix</button></div>`
+    : `<div class="tmlline tmlpair"><span><strong>${twEsc(p.a)}</strong> (${p.rowsA}) and <strong>${twEsc(p.b)}</strong> (${p.rowsB})</span>
+        <span class="tmlbtns"><button class="btn" onclick="utilNameSame(${i},'a')">Same: ${twEsc(p.a)}</button><button class="btn" onclick="utilNameSame(${i},'b')">Same: ${twEsc(p.b)}</button><button class="btn" onclick="utilNameDifferent(${i})">Different people</button>
+        <input id="utilPairName${i}" placeholder="Or type the correct name"><button class="btn" onclick="utilNameSame(${i},'typed')">Use this name</button></span></div>`).join('');
+  const either = util.either.map((g,i)=>`<div class="tmlline" style="display:block"><strong>${twEsc(g.name)}</strong> could be ${g.options.map(twEsc).join(' or ')}. Choose for each row:
+      ${g.rows.map(x=>`<div class="tmlline"><span>${twEsc(twDateText(x.row.date))} · ${twEsc(x.row.room||'No theatre')} · PAT ${twEsc(x.row.pid)} · ${twEsc(x.row.surgeon)}</span><select id="utilEither_${x.row.index}"><option value="">Leave</option>${g.options.map(o=>`<option value="${twEsc(o)}">${twEsc(o)}</option>`).join('')}</select></div>`).join('')}
+      <button class="btn primary" onclick="utilEitherSave(${i})">Save these rows</button></div>`).join('');
+  const box = pairs || either
+    ? `<div class="gaspanel tmlflag"><h2>Anaesthetist names to check (${util.pairs.length + util.either.length})</h2><div class="sub">The number is how many times each name is in the sheet. "Same" corrects the name in SharePoint, so the report counts each anaesthetist once. "${twEsc(UTIL_NO_ANAES_LABEL)}" (LA, NA) is left alone.</div>${pairs}${either}</div>`
+    : `<div class="gaspanel"><strong>✓ No anaesthetist names to check for this period.</strong></div>`;
+  return `${box}
+    <div class="tmlbtns" style="margin-top:12px"><button class="btn" onclick="util.step='setup';render()">‹ Back</button><button class="btn" onclick="utilReread()">Read the sheet again</button>
+      <button class="btn primary" id="utilToReport" onclick="util.step='report';util.show='overview';render()">Show the report</button></div>`;
+}
+function utilCellText(v){ return v==null || v==='' ? '—' : String(v); }
+function utilReportHtml(){
+  const r = util.report, T = utilTables(r), t = T[util.show] || T.overview;
+  const tab = k => `<button class="btn${util.show===k?' primary':''}" onclick="util.show='${k}';render()">${T[k].title}</button>`;
+  const pdf = k => `<button class="btn" onclick="utilPdf('${k}')">${T[k].title}</button>`, csv = k => `<button class="btn" onclick="utilCsv('${k}')">${T[k].title}</button>`;
+  const other = Object.entries(r.other).sort((a,b)=>b[1]-a[1]);
+  return `<div class="gaspanel"><h2>${twEsc(twDateText(r.from))}${r.to!==r.from?' to '+twEsc(twDateText(r.to)):''}</h2>${utilFiltersHtml()}</div>
+    <div class="tmlcards">${tmlCard('Patients', r.patients)}${tmlCard('Theatre utilisation', r.pct==null?'—':r.pct+'%', true)}${tmlCard('Hours in theatre', r.hoursInUse)}${tmlCard('Avg lost before first patient', r.lost==null?'—':r.lost+' min')}${tmlCard('Avg turnaround', r.turnaround==null?'—':r.turnaround+' min')}${tmlCard('Ward records complete', r.wardComplete+' of '+r.patients)}</div>
+    <div class="gaspanel tmlflag"><strong>Ward stay is based on ${r.wardComplete} of ${r.patients} surgeries</strong> with complete ward times, and recovery on ${r.recComplete} of ${r.patients}.${r.lostDays<r.util.length?` Time lost before the first patient is known for ${r.lostDays} of ${r.util.length} theatre days (the rota has List starts times from late September 2026).`:''}</div>
+    <div class="gaspanel"><h2>Download</h2>
+      <div class="tmlbtns"><strong>PDF:</strong><button class="btn primary" onclick="utilPdf('all')">Whole report</button>${UTIL_SECTIONS.map(pdf).join('')}</div>
+      <div class="tmlbtns" style="margin-top:8px"><strong>Excel:</strong><button class="btn primary" onclick="utilExcel()">One file, ${UTIL_SECTIONS.length} tabs</button></div>
+      <div class="tmlbtns" style="margin-top:8px"><strong>CSV:</strong>${UTIL_SECTIONS.map(csv).join('')}</div></div>
+    <div class="tmlbtns" style="margin-bottom:10px">${UTIL_SECTIONS.map(tab).join('')}</div>
+    <div class="tmlwrap"><table class="tmltable"><thead><tr>${t.head.map(h=>`<th>${twEsc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${t.body.map(row=>`<tr>${row.map(v=>`<td>${twEsc(utilCellText(v))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${t.head.length}">Nothing in this period.</td></tr>`}</tbody></table></div>
+    ${util.show==='categories' && other.length ? `<div class="gaspanel" style="margin-top:12px"><details><summary><strong>Procedures in "Other" (${other.reduce((a,[,n])=>a+n,0)})</strong>: add a word to a group to place them</summary>${other.map(([k,n])=>`<div class="tmlline"><span>${twEsc(k)}</span><span>${n}</span></div>`).join('')}</details></div>` : ''}
+    <div class="tmlbtns" style="margin-top:12px"><button class="btn" onclick="util.step='review';render()">‹ Anaesthetist names</button><button class="btn" onclick="util.step='setup';util.report=null;render()">Start another report</button></div>`;
+}
+
+/* ---- procedure groups ---- */
+function utilGroupsHtml(){
+  if(!util.cats) util.cats = JSON.parse(JSON.stringify(util.cfg.categories||[]));
+  const rows = util.cats.map((c,i)=>`<div class="tmlfix"><div class="steprow" style="align-items:end">
+      <div class="fld"><label>Group name</label><input id="utilCatName${i}" value="${twEsc(c.name)}" onchange="util.cats[${i}].name=this.value"></div>
+      <div class="fld" style="flex:1;min-width:240px"><label>Words (comma between them)</label><input id="utilCatWords${i}" value="${twEsc((c.keywords||[]).join(', '))}" onchange="util.cats[${i}].keywords=this.value.split(',').map(s=>s.trim()).filter(Boolean)" style="width:100%"></div>
+      <label class="tmlchip" title="Counts only when no other group matches, e.g. liposuction done on its own"><input type="checkbox" ${c.addon?'checked':''} onchange="util.cats[${i}].addon=this.checked">Add-on only</label>
+      <span class="tmlbtns"><button class="btn" onclick="utilCatMove(${i},-1)" aria-label="Move up">↑</button><button class="btn" onclick="utilCatMove(${i},1)" aria-label="Move down">↓</button><button class="btn" onclick="util.cats.splice(${i},1);render()">Remove</button></span>
+    </div></div>`).join('');
+  return `<div class="gaspanel"><h2>Procedure groups</h2>
+      <div class="sub">Each procedure goes in one group. Anything under local anaesthetic is <strong>Locals</strong> first. A procedure matching two groups is <strong>Combined</strong>, and one matching none is <strong>Other</strong>. A word of 3 letters or fewer (BA, BBR) must match a whole word; a longer word also matches the start of one (abdo matches abdominoplasty).</div>
+      ${rows}
+      <div class="tmlbtns" style="margin-top:10px"><button class="btn" onclick="util.cats.push({name:'',keywords:[],addon:false});render()">＋ Add a group</button></div></div>
+    <div class="tmlbtns"><button class="btn primary" id="utilCatsSave" onclick="utilCatsSave()">Save groups</button><button class="btn" onclick="util.cats=null;render()">Undo changes</button></div>`;
+}
+function utilCatMove(i, d){ const j = i+d; if(j<0 || j>=util.cats.length) return; const x = util.cats[i]; util.cats[i] = util.cats[j]; util.cats[j] = x; render(); }
+async function utilCatsSave(){
+  const cats = util.cats.map(c=>({name:String(c.name||'').trim(), keywords:(c.keywords||[]).map(k=>String(k).trim()).filter(Boolean), addon:!!c.addon}));
+  if(!cats.length || cats.some(c=>!c.name)){ toast('Every group needs a name'); return; }
+  try{
+    await tmlRpc('util_categories_save', {p:cats});
+    util.cats = null;
+    await utilLoad(true);
+    if(util.report) utilRecalc();
+    toast('Groups saved');
+  }catch(e){ toast('Could not save: '+e.message); }
+  render();
+}
+
+/* ---- downloads (house style, as the TML Report) ---- */
+function utilFileName(suffix, ext){
+  const r = util.report, safe = s => String(s).replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  return 'Theatre_Utilization_'+r.from+'_to_'+r.to+(suffix?'_'+safe(suffix):'')+'.'+ext;
+}
+async function utilPdf(which){
+  const r = util.report;
+  if(!r) return;
+  const { jsPDF } = window.jspdf, T = utilTables(r), keys = which==='all' ? UTIL_SECTIONS : [which];
+  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  let logo = null;
+  try{
+    const blob = await fetch('logo.png').then(x=>x.blob());
+    const url = await new Promise(res=>{ const fr = new FileReader(); fr.onload = ()=>res(fr.result); fr.readAsDataURL(blob); });
+    const img = await new Promise(res=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = ()=>res(null); setTimeout(()=>res(null), 1500); i.src = url; });
+    if(img) logo = {url, w:14*(img.width/img.height)};
+  }catch(e){}
+  const period = twDateText(r.from)+(r.to!==r.from?' to '+twDateText(r.to):'');
+  const header = title => {
+    if(logo) doc.addImage(logo.url, 'PNG', 10, 8, logo.w, 14);
+    doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(43,97,104);
+    doc.text('Theatre Utilization - '+title, W-10, 13, {align:'right'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(90,90,90);
+    doc.text(period+' · '+r.patients+' patients · Ward stay based on '+r.wardComplete+' of '+r.patients+' · Printed '+new Date().toLocaleString('en-GB')+(myName?' by '+myName:''), W-10, 18.5, {align:'right'});
+    doc.setDrawColor(176,138,62); doc.setLineWidth(0.8); doc.line(10, 22, W-10, 22);
+  };
+  keys.forEach((k, n)=>{
+    const t = T[k];
+    if(n) doc.addPage();
+    doc.autoTable({
+      startY:25, margin:{left:10, right:10, top:25, bottom:12},
+      head:[t.head], body:t.body.length ? t.body.map(row=>row.map(utilCellText)) : [t.head.map((_,i)=>i?'':'Nothing in this period')],
+      theme:'grid',
+      styles:{font:'helvetica', fontSize:t.head.length>10?6.8:8, cellPadding:1.5, lineColor:[185,201,197], lineWidth:0.15, textColor:[23,37,31], overflow:'linebreak', valign:'middle'},
+      headStyles:{fillColor:[43,97,104], textColor:255, fontStyle:'bold'},
+      alternateRowStyles:{fillColor:[242,247,246]},
+      didDrawPage:()=>{
+        header(t.title);
+        doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(140,140,140);
+        doc.text('Bollin Clinic: confidential', 10, H-6);
+        doc.text('Page '+doc.internal.getCurrentPageInfo().pageNumber, W-10, H-6, {align:'right'});
+      }
+    });
+  });
+  doc.save(utilFileName(which==='all' ? '' : T[which].title, 'pdf'));
+  toast('PDF downloaded');
+}
+function utilCsv(k){
+  const t = utilTables(util.report)[k];
+  downloadCSV(utilFileName(t.title, 'csv'), t.head, t.body.map(row=>row.map(tmlCsvSafe)));
+}
+function utilExcel(){
+  const T = utilTables(util.report);
+  const parts = tmlZip(tmlXlsxFiles(UTIL_SECTIONS.map(k=>T[k])));
+  const blob = new Blob(parts, {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = utilFileName('', 'xlsx');
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+  toast('Excel file downloaded');
 }
 
 /* ---------------- clinical monitoring ----------------
@@ -13497,6 +14015,7 @@ function nav(view){
   if(view==='procedures' && typeof procPoll==='function') procPoll();   // bring the running cases up to date
   if(view==='security' && typeof secLoad==='function') secLoad(true);   // always the latest ticks
   if(view==='tml' && typeof tmlLoad==='function') tmlLoad(true);
+  if(view==='util' && typeof utilLoad==='function') utilLoad(true);
   if(view==='users' && typeof usersLoadPins==='function'){ _showPins = false; usersLoadPins(); } }   // PINs hidden again each time the page opens
 // Item usage search sits under both Stock and Records, so a page can have two links: mark both.
 function navMarkActive(view){
@@ -13539,6 +14058,7 @@ function render(){
   else if(v==='services') m.innerHTML = servicesView();
   else if(v==='billing') m.innerHTML = billingReportView();
   else if(v==='tml') m.innerHTML = tmlView();
+  else if(v==='util') m.innerHTML = utilView();
   else if(v==='itemusage') m.innerHTML = itemUsageView();
   else if(v==='assets') m.innerHTML = assetsView();
   else if(v==='gas'){ m.innerHTML = gasView(); paintDeliv('o2'); paintDeliv('air'); }
@@ -14604,7 +15124,7 @@ if(session) myName = session.displayName || '';
    So with no ticks nothing here behaves differently. The server enforces the same thing
    (app_can); these only keep the page in step with it.
    PERM_MIN mirrors app_permissions.min_rank (the tests compare it with the migration). */
-const PERM_MIN = {'dashboard.view':0, 'stock.view':0, 'stock.manage':2, 'costs.view':1, 'stock.bulk':3, 'stock.delete':4, 'steril.view':0, 'steril.dispatch':1, 'steril.manage':2, 'stores.manage':2, 'obsolete.manage':2, 'stocktake.view':1, 'stocktake.sheet':3, 'alerts.view':1, 'assets.manage':2, 'implants.view':1, 'implants.manage':2, 'requests.use':0, 'requests.respond':1, 'requests.delete':2, 'log.view':0, 'proc.use':0, 'proc.manage':2, 'proc.prefill':4, 'billing.view':4, 'itemusage.view':4, 'samples.view':0, 'samples.edit':1, 'samples.delete':2, 'tw.view':0, 'gas.view':0, 'gas.manage':2, 'monitor.view':0, 'stickers.view':0, 'rota.view':3, 'rota.manage':3, 'rota.staff':3, 'users.manage':4, 'tml.manage':4};
+const PERM_MIN = {'dashboard.view':0, 'stock.view':0, 'stock.manage':2, 'costs.view':1, 'stock.bulk':3, 'stock.delete':4, 'steril.view':0, 'steril.dispatch':1, 'steril.manage':2, 'stores.manage':2, 'obsolete.manage':2, 'stocktake.view':1, 'stocktake.sheet':3, 'alerts.view':1, 'assets.manage':2, 'implants.view':1, 'implants.manage':2, 'requests.use':0, 'requests.respond':1, 'requests.delete':2, 'log.view':0, 'proc.use':0, 'proc.manage':2, 'proc.prefill':4, 'billing.view':4, 'itemusage.view':4, 'samples.view':0, 'samples.edit':1, 'samples.delete':2, 'tw.view':0, 'gas.view':0, 'gas.manage':2, 'monitor.view':0, 'stickers.view':0, 'rota.view':3, 'rota.manage':3, 'rota.staff':3, 'users.manage':4, 'tml.manage':4, 'util.view':4};
 // ticking the left one also ticks the right ones; unticking a right one unticks the left
 const PERM_NEEDS = {'stock.manage':['stock.view'], 'stock.bulk':['stock.view'], 'stock.delete':['stock.view'], 'steril.dispatch':['steril.view'],
   'steril.manage':['steril.view'], 'stocktake.sheet':['stocktake.view'], 'implants.manage':['implants.view'], 'requests.respond':['requests.use'],
@@ -15221,7 +15741,7 @@ const VIEW_KEY = {dashboard:'dashboard.view', 'dash-low':'dashboard.view', 'dash
   implants:'implants.view', log:'log.view', requests:'requests.use', alerts:'alerts.view', gas:'gas.view', monitor:'monitor.view',
   stocktake:'stocktake.view', values:'costs.view', itemusage:'itemusage.view', obsolete:'obsolete.manage', stores:'stores.manage',
   offsite:'stores.manage', services:'stores.manage', procedures:'proc.use', samples:'samples.view', theatreward:'tw.view',
-  billing:'billing.view', tml:'tml.manage', assets:'assets.manage', stickers:'stickers.view', labels:'stock.manage',
+  billing:'billing.view', tml:'tml.manage', util:'util.view', assets:'assets.manage', stickers:'stickers.view', labels:'stock.manage',
   rota:'rota.view', rotaalloc:'rota.view', rotastaff:'rota.staff'};
 function viewAllowed(v){
   if(v==='security') return isDeveloper();   // Security group: developers only, never tickable
@@ -15237,6 +15757,7 @@ function viewAllowed(v){
   if(v==='services') return can('stores');
   if(v==='billing') return isDeveloper();   // contract pricing data -- developer only
   if(v==='tml') return isDeveloper('tml.manage');   // company invoices: developer only, never tickable
+  if(v==='util') return isDeveloper('util.view');   // developer, or anyone ticked in Security group
   if(v==='itemusage') return isDeveloper();
   if(v==='assets') return can('assets');
   if(v==='stickers') return can('sticker');

@@ -79,11 +79,12 @@ function validRow(values) {
     values.every(v => v === null || ['string', 'number', 'boolean'].includes(typeof v));
 }
 
-// The TML Report's corrections: one cell at a time, only for someone with the TML permission, and
-// only if the row still holds the patient, date and old value the screen was showing. Row numbers
-// shift when rows are deleted or sorted, so a remembered number alone is never trusted.
+// The reports' corrections: one cell at a time, and only if the row still holds the patient, date and
+// old value the screen was showing. Row numbers shift when rows are deleted or sorted, so a
+// remembered number alone is never trusted. The TML Report (tml.manage) may correct any of these
+// columns; the Theatre Utilization report (util.view) only the anaesthetist's name.
 const FIX_MAX = 25;                 // Cloudflare limits how many calls one request can make
-const FIX_ROOM = 1, FIX_SURGEONS = [6, 7], FIX_TIMES = [11, 12, 13, 14, 15, 16, 17];
+const FIX_ROOM = 1, FIX_ANAESTHETIST = 9, FIX_NAMES = [6, 7, 9], FIX_TIMES = [11, 12, 13, 14, 15, 16, 17];
 const FIX_ROOMS = ['Theatre 1', 'Theatre 2', 'Minor Op Room'];
 const COL_PID = 2, COL_DATE = 0;
 function validFix(f) {
@@ -92,7 +93,7 @@ function validFix(f) {
   if (typeof f.value !== 'string') return false;
   if (f.col === FIX_ROOM) return FIX_ROOMS.includes(f.value);
   if (FIX_TIMES.includes(f.col)) return /^([01]\d|2[0-3]):[0-5]\d$/.test(f.value);
-  if (FIX_SURGEONS.includes(f.col)) {
+  if (FIX_NAMES.includes(f.col)) {
     const v = f.value.trim();    // a leading = + - @ would make Excel treat the text as a formula
     return v === f.value && v.length >= 2 && v.length <= 80 && !/^[=+\-@]/.test(v);
   }
@@ -116,7 +117,7 @@ function columnLetters(n) {     // 1 = A
 function columnNumber(s) {
   return [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
 }
-async function checkTmlPermission(request) {
+async function checkPermission(request, key) {
   const m = /^Bearer\s+(\S+)$/.exec(request.headers.get('Authorization') || '');
   const ref = m && tokenProject(m[1]);
   if (!ref) return { ok: false, status: 401, error: 'Please sign in again' };
@@ -125,7 +126,7 @@ async function checkTmlPermission(request) {
     r = await fetch(`https://${ref}.supabase.co/rest/v1/rpc/app_can`, {
       method: 'POST',
       headers: { apikey: PROJECTS[ref], Authorization: 'Bearer ' + m[1], 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_key: 'tml.manage' }),
+      body: JSON.stringify({ p_key: key }),
     });
   } catch (e) {
     return { ok: false, status: 503, error: 'Could not check your sign-in. Try again' };
@@ -133,7 +134,7 @@ async function checkTmlPermission(request) {
   if (r.status === 401 || r.status === 403) return { ok: false, status: 401, error: 'Please sign in again' };
   if (!r.ok) return { ok: false, status: 503, error: 'Could not check your sign-in. Try again' };
   const allowed = await r.json().catch(() => null);
-  return allowed === true ? { ok: true } : { ok: false, status: 403, error: 'You do not have access to the TML Report' };
+  return allowed === true ? { ok: true } : { ok: false, status: 403, error: 'You do not have access to make this correction' };
 }
 
 export default {
@@ -157,8 +158,10 @@ export default {
     }
     if (!action) return reply({ ok: false, error: 'Unknown action' }, 400, cors);
     if (action === 'fixCells') {
-      const tml = await checkTmlPermission(request);
-      if (!tml.ok) return reply({ ok: false, error: tml.error }, tml.status, cors);
+      let can = await checkPermission(request, 'tml.manage');
+      const anaesOnly = Array.isArray(body.fixes) && body.fixes.length > 0 && body.fixes.every(f => f && f.col === FIX_ANAESTHETIST);
+      if (!can.ok && can.status === 403 && anaesOnly) can = await checkPermission(request, 'util.view');
+      if (!can.ok) return reply({ ok: false, error: can.error }, can.status, cors);
       if (!Array.isArray(body.fixes) || !body.fixes.length || body.fixes.length > FIX_MAX || !body.fixes.every(validFix)) {
         return reply({ ok: false, error: 'The correction is not valid' }, 400, cors);
       }

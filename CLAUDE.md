@@ -101,9 +101,11 @@ theatre lists depend on it. The working mantra throughout the build has been:
     refused at once. `REQUIRE_LOGIN = "1"` enforces this and must stay on.
   - **Keep Worker preview URLs off:** an older version's preview address would not be locked.
   - A failed read or write is reported as failed, never as an empty sheet or "saved".
-  - **`fixCells`** (TML Report only, needs `tml.manage`): up to 25 single-cell corrections a request,
-    only for Theatre, Surgeon, Second Surgeon and Time sent to Time into recovery. A cell is written
-    only if that row still holds the same PAT, date and old value.
+  - **`fixCells`** (needs `tml.manage`): up to 25 single-cell corrections a request, only for
+    Theatre, Surgeon, Second Surgeon, Anaesthetist and Time sent to Time into recovery. A cell is
+    written only if that row still holds the same PAT, date and old value. A request whose fixes are
+    **all** the Anaesthetist column is also allowed with `util.view` (Theatre Utilization); a mixed
+    request still needs `tml.manage`.
 - **Hosting:** GitHub Pages.
   - Production: repo `bollinclinic/invento` (git remote `origin`), branch `main` → custom
     domain `bollin.hashirhub.uk` (Cloudflare CNAME, **DNS-only / grey cloud**).
@@ -426,6 +428,41 @@ same Google Sheet** (his choice over moving it to Supabase).
 - **Downloads:** PDF whole or per section, one Excel file with 4 tabs (`tmlZip`, no library), and a
   CSV per tab.
 
+**Theatre Utilization** (Records, after TML Report; view `util`; permission `util.view`, developer
+level but **tickable** in Security group, unlike `tml.manage`; migration
+`20261128100000_theatre_utilization.sql`; November 2026). How each theatre's day is used, from the
+SharePoint sheet plus the rota's List starts. Yasar's rules:
+- **Anaesthetic time** = Time into theatre → Time anaesthetic ready. Also measured: anaesthetic ready
+  → knife to skin, surgery (knife → finished suturing) and time in theatre (into theatre → into
+  recovery). A missing or backwards pair is left out, never guessed.
+- **Available time**, per theatre per day = the first patient's Time sent → the last patient's Time
+  into recovery. Utilisation = time patients were in theatre ÷ available. If the last patient has no
+  recovery time, that day has no available time ("No finish time"), as in the TML Report.
+- **Time lost before the first patient** = the rota's List starts (staff start) → the first Time sent
+  (`util_rota_starts`). The rota only has List starts from late September 2026, and the report says
+  for how many theatre days it is known. Rooms booked on the rota with no patients are listed.
+- **Ward stay and recovery use complete records only** (into ward, discharge time and date of
+  discharge), and the report and every PDF page say "based on N of M surgeries". **Data completeness**
+  (each field by month, and a list of records missing ward times, PAT and initials only) exists so ward
+  staff can see the gap.
+- **Procedure groups** (`util_categories`, edited on the "Procedure groups" tab): a case goes in ONE
+  group. Local anaesthesia → **Locals** whatever the procedure; then keyword groups (Breast, Abdominal,
+  Face and neck, ENT, Gynae; "Intimate" was renamed on request); two main groups → **Combined**; an
+  add-on group (Body: liposuction and so on) counts only when nothing else matches; else **Other**.
+  A word of 3 letters or fewer (BA, BBR) matches whole words only (BA once matched "back").
+  `utilCategory`. Locals, Combined and Other can't be used as group names.
+- **Anaesthetist names** are reviewed before the report (step 2), like surgeons in the TML Report:
+  `tmlLookAlike(a, b, true)` is a looser rule (0.75, or a single name inside a full one); the surgeon
+  rule is unchanged. "Same" corrects column 9 in SharePoint (`tmlApply(fixes, 'util_log_fixes')`) and is
+  remembered in `util_anaes_decisions` (never in the surgeon decisions). "LA", "NA" and blanks mean no
+  anaesthetist (`UTIL_NO_ANAES`) and are never offered.
+- Filters: period (as TML), theatres, anaesthesia, company (names from `tml_company_surgeons`, never
+  terms) and surgeon. Surgeon spellings use the TML Report's decisions.
+- **Sums:** `utilBuild` has no screen or network; screen, PDF, Excel (8 tabs) and CSV draw from
+  `utilTables`. Names and dates of birth are dropped as the sheet is read (`tmlNormRows`).
+- The original Excel prototype was never kept up to date (newer companies, anaesthetists, Theatre 1 and
+  the Minor Op Room are missing from it), so every list comes from live data.
+
 **Theatre rota** (superadmin+): replaces Ruby's transposed spreadsheet. Since the October 2026
 redesign (migrations `20261016100000_rota_people_model.sql` and
 `20261016110000_rota_sms_labels.sql`), the rota has **two views of the same data**. More than one
@@ -632,7 +669,7 @@ accounts (`create-user`), reset password / set password / rename (`manage-user`)
 Users & roles; November 2026, migrations `20261116100000_security_groups.sql` and
 `20261116110000_security_my_ticks.sql`). Yasar asked for the inventory app's Security Groups
 screen here, with a way to change **one person's** access without changing their role.
-- **What it is:** a table of 39 named permissions (rows, grouped) against the five roles
+- **What it is:** a table of 40 named permissions (rows, grouped) against the five roles
   (columns). **The role columns are locked** (Yasar's choice): they show what each role has.
   Choosing a person (search by name, username or role) adds a column of ticks for them alone.
   A tick that differs from their role is "given" or "taken away"; "Reset to role" removes them
@@ -751,7 +788,7 @@ screen here, with a way to change **one person's** access without changing their
 - **Stock and Records are section headers like the rest** (Yasar's explicit choice: not
   tab-style parents with indented children). Stock: Stocktake, Stock value, Item usage search,
   Obsolete stock, Stores & transfers (moved from Admin on request). Records: Procedure costing, Sample collection, Theatre & Ward, Services,
-  Surgeon billing report, Item usage search. **Item usage search is in both on purpose**
+  Surgeon billing report, TML Report, Theatre Utilization, Item usage search. **Item usage search is in both on purpose**
   (Yasar listed it under each), so one page can have two links: `navMarkActive` (called by
   `nav()`) highlights both; the second has `navdup` and is hidden in the phone layout.
 - The indented child items are Rota > Allocation, Rota > Staff database and Users & roles >
@@ -786,7 +823,7 @@ policies and RPCs.
 | Stocktake, implants, alerts, stock value, create/edit samples | | ✓ | ✓ | ✓ | ✓ |
 | Add/edit items, labels, stores/offsite/services, obsolete, assets, procedure financials & admin controls, delete specimen | | | ✓ | ✓ | ✓ |
 | Theatre rota, rota texts & staff mobiles, bulk item edit, physical stock-take sheet | | | | ✓ | ✓ |
-| Users & roles, billing report, TML Report, item usage, procedure pre-fill | | | | | ✓ |
+| Users & roles, billing report, TML Report, Theatre Utilization, item usage, procedure pre-fill | | | | | ✓ |
 
 **The table above is what each ROLE has. Since November 2026 a developer can also give or
 take away single permissions for one person (see §4 "Security group"),** so a person may have
@@ -857,6 +894,11 @@ then `20260930180000_rota_sms_night_team_time.sql`):
 TML Report: `tml_companies`, `tml_company_surgeons`, `tml_lists`, `tml_list_items`, `tml_list_prices`
 (each price from a date), `tml_exclusions`, `tml_name_decisions`, `tml_settings`, `tml_fix_log`. RLS on,
 no policies: RPCs only, each checking `app_can('tml.manage')`.
+
+Theatre Utilization: `util_categories` (procedure groups: name, keywords, addon, sort) and
+`util_anaes_decisions` (anaesthetist names: same / different, with the correct name). RLS on, no
+policies: RPCs only (`util_get_config`, `util_rota_starts`, `util_categories_save`, `util_anaes_decide`,
+`util_log_fixes`), each checking `app_can('util.view')`. Corrections go in `tml_fix_log`.
 
 The SharePoint Theatre Records Excel is **not** in Supabase (see §3).
 
@@ -1030,6 +1072,10 @@ Regression suites live in **`tests/`** and run with `node tests/run_all.js`:
 - free-form labels, sticker print order and dashboard tiles (`labels_tests.js`): the label
   layout with a fake ruler (wrapping, shrinking, pictures, codes), the sheet (copies, start
   position), what is remembered, the PDF, the five print orders, and each tile's figures;
+- Theatre Utilization: `util_run_tests.js` (checks in `util_tests.js`; the groups are read from the
+  migration's seed): times, available time, time lost, ward stay from complete records, groups,
+  filters, the anaesthetist review writing column 9, downloads with no patient names. Database side
+  in `tests/sql/util_db_tests.sql` (staging only, rolled back). Worker side in `worker_tests.mjs`;
 - TML Report: `tml_run_tests.js` (checks in `tml_tests.js`): the over-run rule minute by minute, shared
   theatres, prices, removals, names, the review flow and the Excel file. Database side in
   `tests/sql/tml_db_tests.sql` (staging only, rolled back);
@@ -1048,7 +1094,7 @@ Regression suites live in **`tests/`** and run with `node tests/run_all.js`:
   that with no ticks every check equals the role, that a tick changes the tabs and what the page
   asks the server for from the next load, and it drives the Security group page. It also fails
   if `PERM_MIN` or any permission named on the page differs from the migration. Database side
-  in `tests/sql/security_db_tests.sql` (staging only): all 39 permissions x 5 roles equal the
+  in `tests/sql/security_db_tests.sql` (staging only): all 40 permissions x 5 roles equal the
   old levels, ticks really open and close the server rules, and only a developer can change them;
 - clinical monitoring: `tests/monitor_browser_tests.js`, also in headless Chrome. It puts the
   same entries through a copy of the **old page** (`tests/fixtures/`) and through the new one
