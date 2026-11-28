@@ -1034,6 +1034,14 @@ Sheets-era notes and may be out of date; this file is the current reference.
     older copy of the sheet with the live one. Fixed by identifying a row by number + date (§4).
     **Rule:** never identify a clinical record by a field that can legitimately repeat, and never
     write to a remembered row number without checking what is in that row now.
+19. **A DELETE with no WHERE works in tests, fails on the website (found on staging, Nov 2026):**
+    saving the Theatre Utilization groups began `delete from util_categories;`. The database tests
+    passed, but the real page got an error. Requests through the website run with Supabase's
+    `safeupdate` guard, which refuses a DELETE or UPDATE with no WHERE, even inside a SECURITY
+    DEFINER function; `supabase db query` connects directly and never has it (and cannot load it).
+    Fixed in a new migration with `where id is not null`. **Rule:** every DELETE / UPDATE in a
+    function the page calls needs a WHERE clause. `util_run_tests.js` checks the utilization
+    functions, and only a real browser run proves the rest.
 
 ---
 
