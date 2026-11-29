@@ -918,7 +918,11 @@ Rules:
 - **Lists with no theatre** (migration `20261129100000_rota_bookings.sql`): `rota_days.lists`
   (validated by `rota_valid_lists`: 8 a day at most, unique ids, HH:MM start, never a PAT number)
   and `people[].list`, stored only for a theatre-team person with no room whose list is on the day
-  (so every older day and an old page's save are unchanged, key for key). `rota_months` (month =
+  (so every older day and an old page's save are unchanged, key for key). **A save with no `lists`
+  key at all** (a device still on the page from before Bookings) keeps the day's lists and puts
+  anyone it sends back without a list, and still with no room, on the list they were on (matched
+  by id; migration `20261129110000_rota_save_keeps_lists.sql`); otherwise one unrefreshed device
+  would break up imported lists. The current page always sends `lists`, even `[]`. `rota_months` (month =
   1st of the month, `open` / `closed`; no row = not open): RLS on, no policies, no grants; read
   with `rota_months_get` (`rota.view`), changed with `rota_month_set` (`rota.manage`, logged).
 - **The page loads `rota_days` and `rota_theatres` a page of 1000 at a time**
