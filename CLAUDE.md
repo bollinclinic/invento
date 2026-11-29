@@ -504,10 +504,18 @@ room can run on the same day.
 - **Bookings** (view `rotabook`, `rotaBookView`; migration `20261129100000_rota_bookings.sql`;
   November 2026). Ruby kept the rota in Excel because the app made her staff one day at a time, so
   Yasar asked for her Excel layout in the app, to end the Excel completely:
-  - **One column per theatre list** (`bookCols`), roles down the side (`BOOK_ROWS`): GA / LA, Notes,
+  - **One column per theatre list** (`bookCols`), roles down the side (`BOOK_ROWS`, Yasar's order):
     List starts, the list's team, then one cell per DAY for ward nurse / night nurse, ward HCA /
-    night HCA, RMO day / night, reception and housekeeping AM / PM, and day notes. A day with
-    nothing booked has one empty column; typing a surgeon there books a list.
+    night HCA, RMO day / night, reception and housekeeping AM / PM and day notes, then **GA / LA
+    and List notes at the bottom**. A day with nothing booked has one empty column; typing a
+    surgeon there books a list.
+  - **List starts has a clock** (🕐 in the cell, or double-click): the rota's own time picker
+    (`timePickerOpen` with `book:true`, one-tap times 07:00–18:00, an exact time, "No start time").
+    Typing a time ("745", "1pm") still works.
+  - **Calendar** (span `calendar`, `bookCalendarHtml`): the month Mon–Sun, each day's lists
+    (surgeon, theatre or "No theatre", GA / LA, start, notes) and its gap count; clicking a day
+    opens its week in the grid on that day (`bookCalOpen`). The weekday and surgeon filters dim
+    the other days.
   - **A list needs no theatre** (Yasar's rule: theatres are given later). `rota_days.lists` holds
     the lists with no room yet (`{id, tags, laNoAnaesthetist, startTime, detail, colour, cases}`,
     the same fields as a room), and their team carries `people[].list`. Giving a list a theatre
@@ -542,6 +550,10 @@ room can run on the same day.
     `rotaShownAllGaps`**, so a new display of gaps must too, or 2027's bookings flood it.
   - Typing on the Bookings page is never read as a barcode scan (the scanner listener returns
     while `currentView==='rotabook'`).
+  - **The role column and dates stay pinned** when scrolling, at every width, in Bookings and the
+    Rota grid. The app's general `table` rule (`overflow:hidden`, and stacked cards on a phone)
+    stops `position:sticky`, so `.bkt` and `.rgt` override display, overflow and width. A new
+    grid-like table needs the same overrides.
 - **People** (`rota_days.people`): `{id, role, name, rooms, shift, star, time, lead}`.
   - **Roles** (`ROTA_ROLE`): surgeon, anaesthetist, sfa, odp, scrub, recovery, theatre_hca,
     ward_nurse, ward_hca, rmo, reception, housekeeping.

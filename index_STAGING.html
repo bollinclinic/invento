@@ -307,6 +307,14 @@
   .rgmuted{color:var(--ink-soft);font-size:11.5px}
   .rgwrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:calc(100vh - 230px)}
   .rgt{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13px}
+  /* like Bookings: the role column and dates stay pinned when scrolling, at every width (the app's
+     general table rules clip tables, which stops pinning, and stack them as cards on a phone) */
+  .rgt{display:table;overflow:visible;width:auto}
+  .rgt thead{display:table-header-group}
+  .rgt tbody{display:table-row-group;width:auto}
+  .rgt tr{display:table-row;width:auto;background:none;border:none;border-radius:0;margin:0;padding:0}
+  .rgt th,.rgt td{display:table-cell;width:auto}
+  .rgt tbody td::before{content:none;display:none}
   .rgt th,.rgt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;padding:6px 7px;text-align:left}
   .rgt thead th{position:sticky;top:0;z-index:2;background:var(--mist);cursor:pointer;min-width:150px}
   .rgt thead th.rgtoday{background:var(--ok-bg)}
@@ -371,6 +379,22 @@
   .bkmonth.bkm-open{border-color:var(--pine)}
   .bkmst{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--mist);color:var(--ink-soft)}
   .bkm-open .bkmst{background:var(--ok-bg);color:var(--ok)}
+  .bkclock{float:right;border:none;background:none;padding:0 2px;font-size:13px;line-height:16px;cursor:pointer;opacity:.55}
+  .bkclock:hover{opacity:1}
+  /* Bookings: the month as a calendar */
+  .bkcalgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .bkcalh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);padding:2px 4px}
+  .bkcal{min-height:96px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:5px 6px;cursor:pointer;overflow:hidden;min-width:0}
+  .bkcal:hover{border-color:var(--pine)}
+  .bkcal.bkcaltoday{border:2px solid var(--pine)}
+  .bkcal.bkcaldim{opacity:.4}
+  .bkcal.bkcalempty{background:none;border:none;cursor:default}
+  .bkcalhd{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:3px}
+  .bkcall{border-left:3px solid var(--pine);padding:1px 0 1px 5px;margin:3px 0;font-size:11.5px;line-height:1.25;overflow:hidden}
+  .bkcall.bkcallnone{border-left-color:var(--line)}
+  .bkcall b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bkcall small{display:block;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:760px){ .bkcal{min-height:64px;padding:3px} .bkcall small{display:none} .bkcall{font-size:10.5px} }
   .rgdow{font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px}
   .rgdate{font-size:14px;font-weight:700}
   .rgpills{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0 2px}
@@ -8461,6 +8485,7 @@ function smsAddMins(hhmm, mins){ const [h,m]=hhmm.split(':').map(Number); const 
 function timePickerOpen(o){
   _tp = o;
   $('#timeDlgTitle').textContent = o.key==='nightTeam' ? '🌙 Night team start time'
+    : o.book ? '🕐 List starts — '+(o.who||'this list')
     : (o.surgeon ? '🕐 Expected start — ' : '🕐 Start time — ')+(o.who||'this person');
   timePickerPaint();
   if(!timeDlg.open) timeDlg.showModal();
@@ -8475,11 +8500,12 @@ function timePickerPaint(){
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${[30,60,90,120,180].map(m=>chip(smsAddMins(o.base,m), '+'+(m<60?m+' min':(m/60)+' h'))).join('')}</div>`;
   }
   const grid = [];
-  const [from, to] = o.night ? [17*60, 23*60] : [6*60+30, 13*60];
+  const [from, to] = o.range || (o.night ? [17*60, 23*60] : [6*60+30, 13*60]);
   for(let m=from; m<=to; m+=30) grid.push(smsAddMins('00:00', m));
   $('#timeDlgBody').innerHTML = `
     <div style="font-size:13px;color:var(--ink-soft);margin-bottom:10px">${smsEsc(o.role||'')}${o.key==='nightTeam'
       ? `<br>Applies to everyone on the night team this day, unless someone has their own 🕐 time.${o.usual?' Usual: '+smsEsc(o.usual)+'.':''}`
+      : o.book ? '<br>When the list starts. Its team\'s rota texts use this time, once it has a theatre.'
       : (o.base?`<br>Normal start: <strong>${o.base}</strong> (${smsEsc(o.baseFrom)})`:'<br>No normal start time is set for this role yet.')}</div>
     ${quick}
     <div style="font-size:12px;font-weight:600;color:var(--ink-soft);margin:2px 0 6px">${o.night?'Evening / night':'Common times'}</div>
@@ -8489,7 +8515,7 @@ function timePickerPaint(){
       <input type="time" id="tpExact" step="300" value="${sel||''}" style="padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:16px">
       <button class="btn primary" onclick="timePickerChoose($('#tpExact').value)">Set</button></div>`;
   $('#timeDlgActions').innerHTML = `<button class="btn" onclick="timeDlg.close();_tp=null">Cancel</button>
-    ${o.cur?`<button class="btn" onclick="timePickerClear()">${o.key==='nightTeam'?'Use usual night times':'Use normal time'+(o.base?' ('+o.base+')':'')}</button>`:''}`;
+    ${o.cur?`<button class="btn" onclick="timePickerClear()">${o.book?'No start time':o.key==='nightTeam'?'Use usual night times':'Use normal time'+(o.base?' ('+o.base+')':'')}</button>`:''}`;
 }
 function timePickerChoose(v){
   if(!_tp) return;
@@ -8497,6 +8523,7 @@ function timePickerChoose(v){
   if(!t){ toast('Use a time like 10:00'); return; }
   const o = _tp;
   timeDlg.close(); _tp = null;
+  if(o.book){ bookSetCells([{date:o.date, col:o.col, row:'start', text:t}]); bookFocusGrid(); return; }   // Bookings: saved at once
   const after = o.ctx==='grid' ? '' : ' — remember to Save the day';
   if(o.key==='nightTeam'){
     rotaEdit(o.date, o.ctx, d=>{ d.times.nightTeam = t; });
@@ -8510,6 +8537,7 @@ function timePickerClear(){
   if(!_tp) return;
   const o = _tp;
   timeDlg.close(); _tp = null;
+  if(o.book){ bookSetCells([{date:o.date, col:o.col, row:'start', text:''}]); bookFocusGrid(); return; }
   if(o.key==='nightTeam') rotaEdit(o.date, o.ctx, d=>{ delete d.times.nightTeam; });
   else rotaPersonPatch(o.date, o.key, o.ctx, p=>{ p.time = ''; });
   if(o.ctx!=='grid') toast((o.key==='nightTeam' ? 'Night team back to the usual times' : 'Normal start time')+' — remember to Save the day');
@@ -9629,8 +9657,9 @@ const _bookQ = {};      // date -> {pending:[edit], running, tries, failed}
 const _bookWork = {};   // date -> the day with the changes the server hasn't confirmed yet (what is shown)
 const _bookUndo = [];   // groups of [{date, col, row, text}], newest last
 let _bookLayout = null; // the columns on screen: {cols, dayFirst:{date:index}, dayLast:{date:index}}
+// List starts first; GA / LA and the list's notes at the bottom (Yasar's order)
 const BOOK_ROWS = [
-  {k:'tags', label:'GA / LA'}, {k:'detail', label:'Notes'}, {k:'start', label:'List starts'},
+  {k:'start', label:'List starts'},
   {k:'surgeon', role:'surgeon'}, {k:'anaesthetist', role:'anaesthetist'}, {k:'sfa', role:'sfa'},
   {k:'scrub', role:'scrub'}, {k:'odp', role:'odp'}, {k:'recovery', role:'recovery'}, {k:'theatre_hca', role:'theatre_hca'},
   {k:'ward_nurse.day', role:'ward_nurse', shift:'day', label:'Ward nurse (day)'},
@@ -9643,10 +9672,11 @@ const BOOK_ROWS = [
   {k:'reception.pm', role:'reception', shift:'pm', label:'Reception PM'},
   {k:'housekeeping.am', role:'housekeeping', shift:'am', label:'Housekeeping AM'},
   {k:'housekeeping.pm', role:'housekeeping', shift:'pm', label:'Housekeeping PM'},
-  {k:'notes', label:'Day notes'}
+  {k:'notes', label:'Day notes'},
+  {k:'tags', label:'GA / LA'}, {k:'detail', label:'List notes'}
 ];
 const BOOK_ROW = Object.fromEntries(BOOK_ROWS.map(r=>[r.k, r]));
-const BOOK_SPANS = [['week','Week'],['2weeks','2 weeks'],['month','Month'],['3months','3 months'],['12months','12 months']];
+const BOOK_SPANS = [['week','Week'],['2weeks','2 weeks'],['month','Month'],['3months','3 months'],['12months','12 months'],['calendar','Calendar']];
 const BOOK_WEEKDAYS = [['1','Mondays'],['2','Tuesdays'],['3','Wednesdays'],['4','Thursdays'],['5','Fridays'],['6','Saturdays'],['0','Sundays']];
 function bookRowLabel(r){ return r.label || ROTA_ROLE[r.role].label; }
 function bookIsDayRow(row){ const R = BOOK_ROW[row]; return !!(R && (R.shift || row==='notes')); }
@@ -9657,7 +9687,7 @@ function bookShort(date){ return rotaNice(date, {weekday:'short', day:'numeric',
 /* ---- which days and columns are on screen ---- */
 function bookSpanDates(){
   const g = _book, out = [], now = new Date();
-  const months = {month:1, '3months':3, '12months':12}[g.span];
+  const months = {month:1, calendar:1, '3months':3, '12months':12}[g.span];
   if(months){
     const first = new Date(now.getFullYear(), now.getMonth()+g.off*months, 1, 12);
     const end = new Date(first.getFullYear(), first.getMonth()+months, 0, 12);
@@ -9675,7 +9705,7 @@ function bookDates(){
 function bookSpanLabel(){
   const d = bookSpanDates(); if(!d.length) return '';
   const a = new Date(d[0]+'T12:00'), b = new Date(d[d.length-1]+'T12:00');
-  if(_book.span==='month') return a.toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+  if(_book.span==='month' || _book.span==='calendar') return a.toLocaleDateString('en-GB', {month:'long', year:'numeric'});
   if(_book.span==='3months' || _book.span==='12months')
     return a.toLocaleDateString('en-GB', {month:'short', year:'numeric'})+' – '+b.toLocaleDateString('en-GB', {month:'short', year:'numeric'});
   return a.toLocaleDateString('en-GB', {day:'numeric', month:'short'})+' – '+b.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
@@ -10111,14 +10141,27 @@ function bookCellDown(ev, date, colId, row){
 }
 function bookCellDbl(date, colId, row){
   _book.sel = {date, col:colId, row}; _book.anchor = Object.assign({}, _book.sel);
+  if(row==='start'){ bookClockOpen(date, colId); return; }   // the clock; typing a time still works
   bookEditStart(null);
+}
+// The clock for a list's start time: the rota's own time picker (one-tap common times, an exact time).
+function bookClockOpen(date, colId){
+  const c = bookColFind(date, colId);
+  if(!c || c.loose){ toast('People with no list have no start time. Give them a theatre first.'); return; }
+  if(!bookEditable(date)) return;
+  if(_book.edit && !bookEditCommit()) return;
+  _book.sel = {date, col:colId, row:'start'}; _book.anchor = Object.assign({}, _book.sel); bookSelPaint();
+  const day = bookDay(date), sur = bookColSurgeons(day, c).join(' / ');
+  timePickerOpen({book:true, date, col:colId, key:'bookStart', who: sur || 'this list',
+    role: bookShort(date)+(c.room ? ' · '+ROTA_ROOM_NAME[c.room] : ' · no theatre yet'),
+    base:'', baseFrom:'', cur: bookCellText(day, c, 'start'), night:false, range:[7*60, 18*60]});
 }
 function bookDialogOpen(){
   return ['smsDlg','staffDlg','timeDlg','rotaCellDlg','rotaPickDlg'].some(id=>{ const el = document.getElementById(id); return !!(el && el.open); });
 }
 function bookTyping(t){ return !!(t && typeof t.matches==='function' && t.matches('input,select,textarea')); }
 function bookKeydown(e){
-  if(currentView!=='rotabook' || _book.edit || !_book.sel) return;
+  if(currentView!=='rotabook' || _book.edit || !_book.sel || _book.span==='calendar') return;
   if(bookTyping(e.target) || bookDialogOpen()) return;   // the filters, the swap boxes, a dialog
   const k = e.key, ctrl = e.ctrlKey || e.metaKey;
   if(ctrl && (k==='z' || k==='Z')){ e.preventDefault(); bookUndo(); return; }
@@ -10289,14 +10332,14 @@ function bookParseTsv(text){
   return rows.map(r=>r.map(c=>c.replace(/\n+/g, ' / ')));
 }
 function bookCopy(e){
-  if(currentView!=='rotabook' || _book.edit || !_book.sel || bookTyping(e.target)) return;
+  if(currentView!=='rotabook' || _book.edit || !_book.sel || _book.span==='calendar' || bookTyping(e.target)) return;
   const L = _bookLayout; if(!L) return;
   const tsv = bookRange().map(row=>row.map(([x, y])=>bookTsvCell(bookCellText(bookDay(L.cols[x].date), L.cols[x], BOOK_ROWS[y].k))).join('\t')).join('\n');
   if(e.clipboardData){ e.clipboardData.setData('text/plain', tsv); e.preventDefault(); }
   toast('Copied');
 }
 function bookPaste(e){
-  if(currentView!=='rotabook' || _book.edit || !_book.sel || bookTyping(e.target)) return;
+  if(currentView!=='rotabook' || _book.edit || !_book.sel || _book.span==='calendar' || bookTyping(e.target)) return;
   const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
   if(!text) return;
   e.preventDefault();
@@ -10524,6 +10567,8 @@ function bookCellHtml(day, c, R, x, y, mode, need, span){
     inner = t ? rotaEsc(t) : '';
   }
   if(empty && need) inner = `<span class="bkneedtxt">${mode==='grey' ? 'not filled' : 'needed'}</span>`;
+  // List starts: a clock to choose the time (typing still works)
+  if(row==='start' && ed && c && !c.loose) inner += `<button class="bkclock" title="Choose the start time" onclick="bookClockOpen('${c.date}','${c.id}')">🕐</button>`;
   const cls = ['bkc', c && c.first && !dayRow ? 'bkfirst' : '', dayRow ? 'bkfirst' : '', empty && need ? (mode==='grey' ? 'bkneedoff' : 'bkneed') : '', !ed ? 'bkro' : '', c && c.empty ? 'bkempty' : '', !bookCellEditable(c, row) ? 'bkoff' : ''].filter(Boolean).join(' ');
   const date = c.date, colId = c.id;
   return `<td id="bk_${x}_${y}" class="${cls}"${span>1?` colspan="${span}"`:''} onmousedown="bookCellDown(event,'${date}','${colId}','${row}')" ondblclick="bookCellDbl('${date}','${colId}','${row}')">${inner}</td>`;
@@ -10578,10 +10623,54 @@ function bookGridHtml(){
   window._bookPainting = true;   // the old editor box is about to go: its blur must not save
   return `<div id="bookScroll" class="bkwrap" tabindex="0" onscroll="bookOnScroll(this)"><table class="bkt"><thead><tr>${h1}</tr><tr>${h2}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
+// The month as a calendar: each day's lists (surgeon, theatre, GA / LA, start) and its gaps.
+// Clicking a day opens its week in the grid, on that day.
+function bookCalendarHtml(){
+  const dates = bookSpanDates(); if(!dates.length) return '';
+  const lead = (new Date(dates[0]+'T12:00').getDay()+6)%7, today = rotaTodayIso();
+  const sq = String(_book.surgeon||'').trim().toLowerCase(), wd = String(_book.wd==null ? '' : _book.wd);
+  let cells = '';
+  for(let i=0;i<lead;i++) cells += '<div class="bkcal bkcalempty"></div>';
+  dates.forEach(date=>{
+    const day = bookDay(date), mode = bookGapMode(date), all = bookDayCols(date);
+    const cols = sq ? all.filter(c=>bookColSurgeons(day, c).some(s=>s.toLowerCase()===sq)) : all;
+    const dim = (wd!=='' && String(new Date(date+'T12:00').getDay())!==wd) || (sq && !cols.length);
+    const gaps = mode==='off' ? 0 : bookCoverNeeds(day, all).size + all.reduce((s, c)=>s+bookNeeds(day, c).size, 0);
+    const lists = cols.filter(c=>!c.loose).map(c=>{
+      const t = bookColTarget(day, c) || {}, sur = bookColSurgeons(day, c);
+      const bits = [c.room ? ROTA_ROOM_SHORT[c.room] : 'No theatre'].concat(t.tags && t.tags.length ? [t.tags.join(', ')] : [], t.startTime ? [t.startTime] : [], t.detail ? [t.detail] : []);
+      return `<div class="bkcall${c.room ? '' : ' bkcallnone'}"${t.colour ? ` style="border-left-color:${rotaEsc(t.colour)}"` : ''}><b>${rotaEsc(sur.join(' / ') || 'No surgeon yet')}</b><small>${rotaEsc(bits.join(' · '))}</small></div>`;
+    }).join('');
+    const loose = cols.some(c=>c.loose) ? '<small class="rgmuted">+ people with no list</small>' : '';
+    const badge = gaps ? `<span class="rgbadge ${mode==='on' ? 'bad' : ''}" title="${mode==='on' ? 'Gaps' : 'Gaps (month closed)'}">${gaps}</span>`
+      : (all.length && mode!=='off' ? '<span class="rgbadge ok">✓</span>' : '');
+    const d = new Date(date+'T12:00');
+    cells += `<div class="bkcal${date===today ? ' bkcaltoday' : ''}${dim ? ' bkcaldim' : ''}" onclick="bookCalOpen('${date}')" title="Open ${rotaEsc(bookShort(date))} in the grid">
+      <div class="bkcalhd"><strong>${d.getDate()}</strong>${_bookQ[date] && (_bookQ[date].running || _bookQ[date].pending.length) ? '<span title="Saving…">⏳</span>' : ''}${badge}</div>${lists}${loose}</div>`;
+  });
+  return `<div class="bkcalgrid">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(h=>`<div class="bkcalh">${h}</div>`).join('')}${cells}</div>
+    <div class="sub" style="margin-top:6px">Click a day to fill it in. The number is the gaps still to fill (only in a month open for staffing).</div>`;
+}
+function bookCalOpen(date){
+  const mon0 = rotaMonday(0), d = new Date(date+'T12:00');
+  _book.span = 'week';
+  _book.off = Math.round((d.getTime() - mon0.getTime())/864e5/7 - ((d.getDay()+6)%7)/7);
+  _book.scroll = null; _book.anchor = null; _book.selX = null;
+  _book.sel = {date, col:'', row:'surgeon'}; _book.goto = date;
+  render();
+}
 function bookOnScroll(el){ _book.scroll = {l:el.scrollLeft, t:el.scrollTop}; }
 function bookAfterRender(){
   window._bookPainting = false;
   const sc = document.getElementById('bookScroll'); if(!sc) return;
+  if(_book.goto && _bookLayout && (_book.goto in _bookLayout.dayFirst)){   // from the calendar: that day, its first list
+    const c = _bookLayout.cols[_bookLayout.dayFirst[_book.goto]];
+    _book.sel = {date:c.date, col:c.id, row:'surgeon'}; _book.anchor = Object.assign({}, _book.sel);
+    const el = document.getElementById(bookCellId(_bookLayout.dayFirst[_book.goto], BOOK_ROWS.findIndex(r=>r.k==='surgeon')));
+    if(el && el.offsetLeft!=null) sc.scrollLeft = Math.max(0, el.offsetLeft - 140);
+    _book.scroll = {l:sc.scrollLeft||0, t:sc.scrollTop||0};
+  }
+  _book.goto = null;
   if(_book.scroll){ sc.scrollLeft = _book.scroll.l; sc.scrollTop = _book.scroll.t; }
   else {
     const t = typeof sc.querySelector==='function' ? sc.querySelector('.bktoday') : null;
@@ -10596,6 +10685,11 @@ function bookAfterRender(){
 function bookPaint(){
   if(currentView!=='rotabook') return;
   const g = document.getElementById('bookGrid');
+  if(g && _book.span==='calendar'){
+    g.innerHTML = bookCalendarHtml();
+    const m = document.getElementById('bookMonths'); if(m) m.innerHTML = bookMonthsHtml();
+    return;
+  }
   if(!g || !document.getElementById('bookScroll')){ render(); return; }
   const sc = document.getElementById('bookScroll'); if(sc) _book.scroll = {l:sc.scrollLeft||0, t:sc.scrollTop||0};
   const old = document.getElementById('bookEd'); if(old && _book.edit){ _book.edit.text = old.value; _book.edit.caret = old.selectionStart==null ? null : old.selectionStart; }
@@ -10631,7 +10725,7 @@ function rotaBookView(){
     </div>
     ${bookSwapHtml()}
     <div id="bookMonths" class="bkmonths">${bookMonthsHtml()}</div>
-    <div id="bookGrid">${bookGridHtml()}</div>
+    <div id="bookGrid">${_book.span==='calendar' ? bookCalendarHtml() : bookGridHtml()}</div>
     <div class="sub" style="margin-top:8px"><span class="bkn bkunk">dotted</span> = not in the staff database or surgeon list yet · ★ = provisional · ⏳ = saving · 🔒 = fully covered.</div>
     ${rotaUnlistedNotice()}`;
 }
