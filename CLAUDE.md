@@ -467,9 +467,10 @@ SharePoint sheet plus the rota's List starts. Yasar's rules:
 
 **Theatre rota** (superadmin+): replaces Ruby's transposed spreadsheet. Since the October 2026
 redesign (migrations `20261016100000_rota_people_model.sql` and
-`20261016110000_rota_sms_labels.sql`), the rota has **two views of the same data**. More than one
-surgeon group now uses the theatres (Aftab Siddiqui's lists, Transform, private surgeons), so two
-theatres and the minor op room can run on the same day.
+`20261016110000_rota_sms_labels.sql`), the rota has **views of the same data**: the Rota grid,
+Allocation, and since November 2026 **Bookings** (below). More than one surgeon group now uses the
+theatres (Aftab Siddiqui's lists, Transform, private surgeons), so two theatres and the minor op
+room can run on the same day.
 - **Rota** (view `rota`, `rotaGridView`) is an Excel-style grid. Dates run across the top
   (week / 2 weeks / month, with Today and ‹ ›) and roles run down a sticky first column, in Ruby's
   order (`ROTA_GRID_ROWS`): Operating surgeons, Anaesthetists, Info (GA / LA / Overnight), SFAs,
@@ -495,9 +496,52 @@ theatres and the minor op room can run on the same day.
   Minor op) with its tags, List starts, colour, detail, team and case list. It also has a "No
   theatre yet" strip and Day cover. It keeps the weekly / monthly / custom-range views, **Edit day
   / Save day** (a draft in `_rotaDrafts`), ✉ Message staff, staff search and the PDFs.
-- **One model, one set of edit functions:** both views go through `rotaEdit(date, ctx, fn)` and
-  the helpers built on it (`rotaAddPeople`, `rotaPersonPatch`, `rotaPersonToggleRoom`,
-  `rotaRoomToggleTag`, …). So the two views can't disagree.
+- **One model, one set of edit functions:** the grid and Allocation go through
+  `rotaEdit(date, ctx, fn)` and the helpers built on it (`rotaAddPeople`, `rotaPersonPatch`,
+  `rotaPersonToggleRoom`, `rotaRoomToggleTag`, …); the list moves (`rotaListPlace`,
+  `rotaRoomUnplace`, `rotaRoomSwap`, `rotaListRemove`) are shared with Bookings. So the views can't
+  disagree.
+- **Bookings** (view `rotabook`, `rotaBookView`; migration `20261129100000_rota_bookings.sql`;
+  November 2026). Ruby kept the rota in Excel because the app made her staff one day at a time, so
+  Yasar asked for her Excel layout in the app, to end the Excel completely:
+  - **One column per theatre list** (`bookCols`), roles down the side (`BOOK_ROWS`): GA / LA, Notes,
+    List starts, the list's team, then one cell per DAY for ward nurse / night nurse, ward HCA /
+    night HCA, RMO day / night, reception and housekeeping AM / PM, and day notes. A day with
+    nothing booked has one empty column; typing a surgeon there books a list.
+  - **A list needs no theatre** (Yasar's rule: theatres are given later). `rota_days.lists` holds
+    the lists with no room yet (`{id, tags, laNoAnaesthetist, startTime, detail, colour, cases}`,
+    the same fields as a room), and their team carries `people[].list`. Giving a list a theatre
+    (the box above its column, or "Put in" in Allocation's "No theatre yet" strip,
+    `rotaListPlaceUI`) moves its fields into the room and its team into `rooms [n]`; a list already
+    in that room goes back to "no theatre" with its team (a swap, after asking). **Nobody on a list
+    with no theatre can be texted** (`rota_sms_slots` needs a room), and Allocation flags them.
+  - **Typing like Excel:** click and type, Enter down, Tab across, arrows, F2 / double-click to
+    edit, Delete clears, Ctrl+C / Ctrl+V (blocks too, Excel's quoted multi-line cells read as
+    "A / B"), Ctrl+Z (`_bookUndo`). Two names in one cell are separated with "/". Names are
+    suggested from the staff database (who works as that role first), the surgeon list, or
+    anaesthetists used before; Enter takes the highlighted one, Esc keeps what was typed. The
+    editor box lives inside the cell (`position:relative` td), so it follows the cell whatever the
+    layout does (it used to drift when the web font arrived).
+  - **Saving** (`bookChange` → `bookRun`): every change is saved to its day at once through
+    `rota_save_day_v2`, **one save at a time per day**; changes made while one is on its way are
+    shown at once (`_bookWork`) and saved straight after. Each change is a cell edit with the text it
+    replaced (`before`). If another screen changed the day first (ROTA_CONFLICT), the day is fetched
+    again (`rotaFetchDay`) and the change made on top, **unless that same cell changed there**:
+    then theirs is kept and a message says so (§9 #16: never last-write-wins). A day with unsaved
+    Allocation edits on this screen can't be changed here; a locked day asks first.
+  - **The swap tool** ("⇄ Swap a name"): one name for another in one role over a period (a
+    company changing a surgeon); everyone else on each list stays. A surgeon filter, a weekday filter
+    and week / 2 weeks / month / 3 months / 12 months spans.
+  - **Months** (`rota_months`, `rota_month_set` / `rota_months_get`; `rotaMonthStatus`). A month is
+    **not open** (no row: lists can be booked, no gaps flagged anywhere), **open** (Bookings marks
+    every gap; Allocation and the grid show them) or **closed** (Bookings greys its gaps out,
+    "not filled"; Allocation and the grid still show them). Months before `ROTA_BOOK_FROM`
+    (2026-12) count as closed, so nothing changed for days already in use. Safety net: the next
+    `ROTA_GAP_SOON_DAYS` (14) days always show their gaps in Allocation. `rotaGaps` /
+    `rotaOpenGaps` stay the truth (the day lock uses them); **displays use `rotaShownGaps` /
+    `rotaShownAllGaps`**, so a new display of gaps must too, or 2027's bookings flood it.
+  - Typing on the Bookings page is never read as a barcode scan (the scanner listener returns
+    while `currentView==='rotabook'`).
 - **People** (`rota_days.people`): `{id, role, name, rooms, shift, star, time, lead}`.
   - **Roles** (`ROTA_ROLE`): surgeon, anaesthetist, sfa, odp, scrub, recovery, theatre_hca,
     ward_nurse, ward_hca, rmo, reception, housekeeping.
@@ -626,11 +670,11 @@ is ever sent automatically; this is a firm rule from Yasar.**
 - **Staff database and Text settings:**
   - **👥 Staff database** is its **own page** (view `rotastaff`, `rotaStaffView`), reached from
     a **collapsible child item under Rota in the sidebar**.
-    - Rota has two children, in this order: **Allocation** (`a.navsub#navRotaAlloc`) and
-      **Staff database** (`a.navsub#navRotaStaff`).
+    - Rota has three children, in this order: **Bookings** (`a.navsub#navRotaBook`),
+      **Allocation** (`a.navsub#navRotaAlloc`) and **Staff database** (`a.navsub#navRotaStaff`).
     - The caret on Rota calls `toggleRotaSub`, with state in localStorage `bollin_rota_sub`.
-      `applyRotaSub` shows both children on the Rota page unless the user collapsed them, and
-      always on either child's own page.
+      `applyRotaSub` shows the children on the Rota page unless the user collapsed them, and
+      always on any child's own page.
     - Yasar asked for this explicitly: these must **not** be inline sections of the rota page.
       The Rota grid and Allocation only show a one-line notice (`rotaUnlistedNotice`) when names
       on the rota aren't in the database.
@@ -793,7 +837,7 @@ screen here, with a way to change **one person's** access without changing their
   Surgeon billing report, TML Report, Theatre Utilization, Item usage search. **Item usage search is in both on purpose**
   (Yasar listed it under each), so one page can have two links: `navMarkActive` (called by
   `nav()`) highlights both; the second has `navdup` and is hidden in the phone layout.
-- The indented child items are Rota > Allocation, Rota > Staff database and Users & roles >
+- The indented child items are Rota > Bookings, Rota > Allocation, Rota > Staff database and Users & roles >
   Security group (`a.navsub`; the last is always shown to developers, with no caret).
 - `applyNavGroups()` hides a header when `viewAllowed` is false for every link in its group.
   Role gates are still only `viewAllowed`; moving a link never changes who sees it.
@@ -859,6 +903,15 @@ Rules:
   to be 1–3. `rota_valid_people()` validates the array, `rota_save_day_v2` is the only writer
   from the page, and `rota_rename_person` renames inside `people` (never surgeons or
   anaesthetists).
+- **Lists with no theatre** (migration `20261129100000_rota_bookings.sql`): `rota_days.lists`
+  (validated by `rota_valid_lists`: 8 a day at most, unique ids, HH:MM start, never a PAT number)
+  and `people[].list`, stored only for a theatre-team person with no room whose list is on the day
+  (so every older day and an old page's save are unchanged, key for key). `rota_months` (month =
+  1st of the month, `open` / `closed`; no row = not open): RLS on, no policies, no grants; read
+  with `rota_months_get` (`rota.view`), changed with `rota_month_set` (`rota.manage`, logged).
+- **The page loads `rota_days` and `rota_theatres` a page of 1000 at a time**
+  (`sbTableAllRows`, `rotaDaysFromRows`): each saved day has three room rows, so a year of
+  bookings is well past Supabase's 1000-row cap (§9 #20).
 - **Old rota columns are kept as history only:** the slot columns, `stars`, `flags`, and the
   older `rota_days.hca_theatre` / `recovery_nurse`. The conversion copied them into `people`,
   then moved the cover-note keys (`acks`) to the new keys, e.g. `t2.scrub1` → `r2.scrub` and
@@ -1042,6 +1095,12 @@ Sheets-era notes and may be out of date; this file is the current reference.
     Fixed in a new migration with `where id is not null`. **Rule:** every DELETE / UPDATE in a
     function the page calls needs a WHERE clause. `util_run_tests.js` checks the utilization
     functions, and only a real browser run proves the rest.
+20. **The rota would have lost rooms past 1000 rows (caught before it happened, Nov 2026):** the
+    page read `rota_days` and `rota_theatres` with one request each. Every saved day writes three
+    room rows, so past ~333 days the rooms of the later days would have silently disappeared from
+    every screen. Production had 80 days; importing Ruby's bookings to December 2027 would have
+    crossed the line. Fixed by loading both a page at a time. **Rule:** any table that grows with
+    time is read in pages (`sbTableAllRows` / `sbRpcAllRows`), never with one plain select.
 
 ---
 
@@ -1067,6 +1126,14 @@ Regression suites live in **`tests/`** and run with `node tests/run_all.js`:
 - rota grid (`rota_grid_tests.js` run by `rota_grid_run_tests.js`: the grid, cell editor, Add
   names picker, rooms and shifts, two-way sync with Allocation, immediate save and conflicts,
   role gates);
+- rota Bookings (`book_tests.js` run by `book_run_tests.js`, against a fake database that behaves
+  like `rota_save_day_v2`: lists and their moves, months and which gaps show, Allocation's "Put
+  in", typing and suggestions, one save at a time, another screen changing the day or the same
+  cell, undo, copy and paste, the swap tool, filters, who can change things, paged loading), plus
+  `book_browser_tests.js` in **headless Chrome** (the editor box over its cell even when columns
+  change width, real key presses, Enter saving and moving down, the theatre box, paste, a
+  barcode-speed burst not read as a scan, the dark theme). Database side in
+  `tests/sql/rota_bookings_db_tests.sql` (staging only, rolled back);
 - SMS dispatcher: `tests/sms_dispatch_tests.mjs`, which runs the Edge Function's `core.ts`
   directly (Node 24 runs TypeScript without a build step);
 - sidebar navigation: `tests/nav_browser_tests.js`, which loads a demo-mode copy of the page

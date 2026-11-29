@@ -128,6 +128,7 @@
   nav a[data-view=rota]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E")}
   nav a[data-view=rotastaff]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='11' r='2.2'/%3E%3Cpath d='M5.8 16a3.4 3.4 0 0 1 6.4 0M14 10h4M14 14h4'/%3E%3C/svg%3E")}
   nav a[data-view=rotaalloc]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M9 10v10M15 10v10'/%3E%3C/svg%3E")}
+  nav a[data-view=rotabook]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='17' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18M12 13v6M9 16h6'/%3E%3C/svg%3E")}
   nav a[data-view=procedures]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l3-8 4 16 3-8h4'/%3E%3C/svg%3E")}
   nav a[data-view=samples]{--icn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 3h7M10 3v14.5a2 2 0 0 0 4 0V3M10 12h4'/%3E%3C/svg%3E")}
 
@@ -302,6 +303,7 @@
   .rrole{display:grid;grid-template-columns:170px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);align-items:start}
   .rrolelab{font-size:12px;font-weight:700;color:var(--ink-soft);padding-top:5px}
   .rghint{display:inline-block;margin:2px 4px 2px 0;font-size:11.5px;font-weight:700;color:var(--red)}
+  .rlistrow{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
   .rgmuted{color:var(--ink-soft);font-size:11.5px}
   .rgwrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:calc(100vh - 230px)}
   .rgt{border-collapse:separate;border-spacing:0;min-width:100%;font-size:13px}
@@ -313,6 +315,53 @@
   .rgt td.rgcell{cursor:pointer;min-width:150px}
   .rgt td.rgcell:hover{background:var(--mist)}
   .rgt .rchip{white-space:nowrap}
+  /* Bookings: the Excel-style grid */
+  .bkwrap{position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:calc(100vh - 250px);outline:none}
+  .bkt{border-collapse:separate;border-spacing:0;font-size:12.5px;user-select:none}
+  .bkt th,.bkt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px 6px;vertical-align:top;text-align:left}
+  .bkt thead th{position:sticky;background:var(--mist);z-index:2}
+  .bkt thead tr:first-child th{top:0;height:24px}
+  .bkt thead tr:nth-child(2) th{top:33px}
+  .bkt th.bkrole{position:sticky;left:0;z-index:1;background:var(--card);font-weight:700;color:var(--ink-soft);font-size:11.5px;min-width:122px;white-space:nowrap}
+  .bkt thead th.bkcorner{z-index:3;left:0;top:0;background:var(--mist)}
+  .bkt th.bkday{white-space:nowrap;font-weight:600}
+  .bkt th.bkday.bktoday{background:var(--ok-bg)}
+  .bkt th.bkday.bkm-not_open{background:var(--card);color:var(--ink-soft)}
+  .bkdayline{display:flex;align-items:center;gap:6px}
+  .bkdaytools{margin-left:auto;display:flex;gap:3px;align-items:center}
+  .bkmini{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:6px;padding:0 6px;font-size:12px;line-height:18px;cursor:pointer}
+  .bkmini:hover{border-color:var(--pine)}
+  .bkcolhd{display:flex;gap:4px;align-items:center}
+  .bkth{font-size:12px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink-soft);max-width:110px}
+  .bkth.on{border-color:var(--pine);color:var(--pine);font-weight:700}
+  .bkt td.bkc{position:relative;min-width:118px;max-width:210px;height:20px;cursor:cell;background:var(--card)}
+  .bkt td.bkempty{min-width:70px}
+  .bkt .bkfirst{border-left:2px solid var(--ink-soft)}
+  .bkt tr.bksurg td{font-weight:700}
+  .bkt tr.bkdayrow td.bkc{background:var(--mist)}
+  .bkt td.bkneed{background:var(--red-bg)}
+  .bkt tr.bkdayrow td.bkneed{background:var(--red-bg)}
+  .bkt td.bkneedoff{background:var(--mist)}
+  .bkneedtxt{color:var(--red);font-size:11px;font-weight:700}
+  .bkneedoff .bkneedtxt{color:var(--ink-soft);font-weight:600}
+  .bkt td.bkoff{background:repeating-linear-gradient(45deg,var(--card),var(--card) 5px,var(--mist) 5px,var(--mist) 10px);cursor:not-allowed}
+  .bkt td.bkro{cursor:default}
+  .bkt td.bkrange{background:rgba(43,97,104,.13)}
+  .bkt td.bksel{box-shadow:inset 0 0 0 2px var(--pine)}
+  .bkn small{font-weight:600;color:var(--ink-soft);font-size:10.5px}
+  .bkn.bkunk{text-decoration:underline dotted var(--red);text-underline-offset:3px}
+  .bkn.bkprov{color:#7A5A14}
+  .bksep{color:var(--ink-soft);margin:0 4px;font-weight:400}
+  .bked{position:absolute;left:-1px;top:-1px;z-index:6;box-sizing:border-box;padding:2px 6px;font:inherit;font-size:13px;font-weight:400;border:2px solid var(--pine);border-radius:3px;background:var(--card);color:var(--ink);outline:none}
+  .bksug{position:absolute;left:-1px;top:calc(100% + 2px);z-index:7;display:none;font-weight:400;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);min-width:220px;max-height:260px;overflow:auto}
+  .bksug div{padding:6px 10px;cursor:pointer;font-size:13px;color:var(--ink)}
+  .bksug div.hi{background:var(--mist);font-weight:700}
+  .bksug p{margin:0;padding:5px 10px;font-size:11px;color:var(--ink-soft);border-top:1px solid var(--line)}
+  .bkmonths{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+  .bkmonth{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .bkmonth.bkm-open{border-color:var(--pine)}
+  .bkmst{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--mist);color:var(--ink-soft)}
+  .bkm-open .bkmst{background:var(--ok-bg);color:var(--ok)}
   .rgdow{font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.5px}
   .rgdate{font-size:14px;font-weight:700}
   .rgpills{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0 2px}
@@ -855,7 +904,8 @@
       <a href="#stickers" data-view="stickers">Sticker printer</a>
       <a href="#users" data-view="users">Users &amp; roles</a>
       <a href="#security" data-view="security" class="navsub" id="navSecurity">Security group</a>
-      <a href="#rota" data-view="rota">Rota <span id="rotaBadge" style="display:none;background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-left:6px"></span><span class="navcaret" id="rotaSubCaret" role="button" aria-label="Show or hide Allocation and Staff database" title="Show / hide Allocation and Staff database" onclick="toggleRotaSub(event)">▸</span></a>
+      <a href="#rota" data-view="rota">Rota <span id="rotaBadge" style="display:none;background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:800;margin-left:6px"></span><span class="navcaret" id="rotaSubCaret" role="button" aria-label="Show or hide Bookings, Allocation and Staff database" title="Show / hide Bookings, Allocation and Staff database" onclick="toggleRotaSub(event)">▸</span></a>
+      <a href="#rotabook" data-view="rotabook" class="navsub navsub-hidden" id="navRotaBook">Bookings</a>
       <a href="#rotaalloc" data-view="rotaalloc" class="navsub navsub-hidden" id="navRotaAlloc">Allocation</a>
       <a href="#rotastaff" data-view="rotastaff" class="navsub navsub-hidden" id="navRotaStaff">Staff database</a>
     </div>
@@ -1387,6 +1437,7 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('sh
 let buf='', lastKey=0;
 document.addEventListener('keydown', e => {
   if(e.target.id === 'scanInput') return;          // handled by its own listener
+  if(currentView === 'rotabook') return;            // Bookings: typing names into cells, never a scan
   if(typeof kpActive==='function' && kpActive()) return;   // a PIN keypad is showing: numbers go to it
   // a PIN or password typed quickly must never be read as a barcode
   if(e.target.closest && e.target.closest('#loginWrap,#pinDlg,#pwDlg,#setPwDlg')) return;
@@ -7732,8 +7783,12 @@ let _rotaGrid = {span:'week', off:0};   // the Rota grid: 'week' | '2weeks' | 'm
      room    {running, tags:['GA','Overnight',...], laNoAnaes, startTime, detail, colour, cases}
              1 = Theatre 1, 2 = Theatre 2, 3 = Minor op. A room runs when switched on, or when a
              surgeon is allocated to it.
-   The Rota grid and Allocation are two views of the same days. Mirrors rota_save_day_v2 and
-   rota_sms_slots() in the database. ---- */
+     lists   [{id, tags, laNoAnaes, startTime, detail, colour, cases}]: lists booked for the day
+             that have NO room yet (migration 20261129100000_rota_bookings.sql). A theatre-team
+             person with rooms [] carries person.list = that id, so a list's team stays together
+             until it is given a theatre (rotaListPlace), in Bookings or Allocation.
+   The Rota grid, Allocation and Bookings are three views of the same days. Mirrors
+   rota_save_day_v2 and rota_sms_slots() in the database. ---- */
 const ROTA_ROOMS = [1,2,3];
 const ROTA_ROOM_NAME = {1:'Theatre 1', 2:'Theatre 2', 3:'Minor op'};
 const ROTA_ROOM_SHORT = {1:'T1', 2:'T2', 3:'Minor op'};
@@ -7791,7 +7846,7 @@ function rotaNice(date, opt){ return new Date(date+'T12:00').toLocaleDateString(
 function rotaEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function rotaBlankRoom(){ return {running:false, tags:[], laNoAnaes:false, startTime:'', detail:'', colour:'', cases:[]}; }
 function blankRotaDay(date){
-  return {date, updatedAt:null, theatres:0, notes:'', acks:{}, times:{}, people:[],
+  return {date, updatedAt:null, theatres:0, notes:'', acks:{}, times:{}, people:[], lists:[],
           rooms:{1:rotaBlankRoom(), 2:rotaBlankRoom(), 3:rotaBlankRoom()}};
 }
 // Make any loaded or copied day safe to read and edit (numbers from JSON, missing parts).
@@ -7808,11 +7863,23 @@ function rotaNormDay(d){
     r.startTime = smsTimeOk(r.startTime) ? r.startTime : '';
     d.rooms[n] = r;
   });
-  d.people = d.people.filter(p=>p && ROTA_ROLE[p.role]).map(p=>({
-    id: String(p.id||rotaNewId()), role: p.role, name: String(p.name==null?'':p.name),
-    rooms: (Array.isArray(p.rooms)?p.rooms:[]).map(Number).filter((n,i,a)=>n>=1 && n<=3 && a.indexOf(n)===i),
-    shift: ROTA_ROLE[p.role].shifts ? (ROTA_ROLE[p.role].shifts.includes(p.shift) ? p.shift : ROTA_ROLE[p.role].shifts[0]) : null,
-    star: !!p.star, time: smsTimeOk(p.time) ? p.time : '', lead: p.role==='scrub' && !!p.lead }));
+  // lists with no room yet (the database calls laNoAnaes "laNoAnaesthetist")
+  d.lists = (Array.isArray(d.lists)?d.lists:[]).filter(l=>l && typeof l==='object' && String(l.id==null?'':l.id).trim()).map(l=>({
+    id: String(l.id).trim(), tags: Array.isArray(l.tags) ? l.tags.map(String) : [], laNoAnaes: !!(l.laNoAnaes || l.laNoAnaesthetist),
+    startTime: smsTimeOk(l.startTime) ? l.startTime : '', detail: l.detail==null ? '' : String(l.detail),
+    colour: l.colour==null ? '' : String(l.colour), cases: rotaCasesNoPat(l.cases)}))
+    .filter((l,i,a)=>a.findIndex(x=>x.id===l.id)===i);
+  const listIds = new Set(d.lists.map(l=>l.id));
+  d.people = d.people.filter(p=>p && ROTA_ROLE[p.role]).map(p=>{
+    const o = {
+      id: String(p.id||rotaNewId()), role: p.role, name: String(p.name==null?'':p.name),
+      rooms: (Array.isArray(p.rooms)?p.rooms:[]).map(Number).filter((n,i,a)=>n>=1 && n<=3 && a.indexOf(n)===i),
+      shift: ROTA_ROLE[p.role].shifts ? (ROTA_ROLE[p.role].shifts.includes(p.shift) ? p.shift : ROTA_ROLE[p.role].shifts[0]) : null,
+      star: !!p.star, time: smsTimeOk(p.time) ? p.time : '', lead: p.role==='scrub' && !!p.lead };
+    // a list only means something for a theatre-team person with no room, and only if it is on the day
+    if(ROTA_ROLE[p.role].theatre && !o.rooms.length && p.list!=null && listIds.has(String(p.list))) o.list = String(p.list);
+    return o;
+  });
   return d;
 }
 function rotaNewId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,9); }
@@ -7846,6 +7913,112 @@ function rotaRoomWords(rooms){
   return (th.length===1 ? 'Theatre '+th[0] : 'Theatres '+th.join(' and '))+(mo?' and Minor op':'');
 }
 function rotaRoomsShort(rooms){ return rooms.map(n=>ROTA_ROOM_SHORT[n]).join('+'); }
+
+/* ---- lists with no room yet. The edits below change a day draft in place and are shared by
+   Bookings and Allocation, so the two can't disagree. ---- */
+const ROTA_LIST_FIELDS = ['tags','laNoAnaes','startTime','detail','colour','cases'];
+function rotaNewListId(){ return 'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function rotaBlankList(id){ return Object.assign(rotaBlankRoom(), {id: id || rotaNewListId()}); }
+function rotaList(day, id){ return ((day && day.lists)||[]).find(l=>l.id===id) || null; }
+function rotaListPeople(day, id){
+  return ((day && day.people)||[]).filter(p=>p.list===id && ROTA_ROLE[p.role].theatre && !(p.rooms||[]).length);
+}
+// A room is in use if it runs, or anyone is placed in it.
+function rotaRoomUsed(day, n){
+  return rotaRoomRunning(day, n) || ((day && day.people)||[]).some(p=>(p.rooms||[]).includes(n) && String(p.name||'').trim());
+}
+// The same person twice in the same role (two lists that end up together): one entry, both rooms.
+function rotaMergeSame(d){
+  const seen = new Map(), out = [];
+  d.people.forEach(p=>{
+    if(!ROTA_ROLE[p.role].theatre || !(p.rooms||[]).length){ out.push(p); return; }
+    const k = p.role+'|'+String(p.name||'').trim().toLowerCase(), q = seen.get(k);
+    if(q){ p.rooms.forEach(x=>{ if(!q.rooms.includes(x)) q.rooms.push(x); }); q.lead = q.lead || p.lead; q.star = q.star && p.star; return; }
+    seen.set(k, p); out.push(p);
+  });
+  d.people = out;
+}
+// cover notes belong to a room's list: drop room n's when its list leaves it
+function rotaDropRoomAcks(d, n){
+  Object.keys(d.acks||{}).forEach(k=>{ if(k.indexOf('r'+n+'.')===0) delete d.acks[k]; });
+}
+// A room's list goes back to "no theatre yet", with its team and details. Returns the new list's id.
+function rotaRoomUnplace(d, n, newId){
+  const r = d.rooms[n], L = rotaBlankList(newId);
+  ROTA_LIST_FIELDS.forEach(k=>{ L[k] = JSON.parse(JSON.stringify(r[k]==null ? rotaBlankRoom()[k] : r[k])); });
+  d.lists = (d.lists||[]).concat([L]);
+  d.people.forEach(p=>{
+    if(!(p.rooms||[]).includes(n)) return;
+    p.rooms = p.rooms.filter(x=>x!==n);
+    if(!p.rooms.length && ROTA_ROLE[p.role].theatre) p.list = L.id;
+  });
+  d.rooms[n] = rotaBlankRoom();
+  rotaDropRoomAcks(d, n);
+  return L.id;
+}
+// Give a list (id) a theatre: its details become the room's and its team goes into it. A list
+// already in that room goes back to "no theatre yet" (a swap). id null = the people with no list.
+function rotaListPlace(d, id, n, swapId){
+  const L = id ? rotaList(d, id) : null;
+  if(id && !L) return false;
+  if(rotaRoomUsed(d, n)) rotaRoomUnplace(d, n, swapId);
+  const r = d.rooms[n];
+  if(L) ROTA_LIST_FIELDS.forEach(k=>{ r[k] = JSON.parse(JSON.stringify(L[k])); });
+  r.running = true;
+  d.people.forEach(p=>{
+    if(!ROTA_ROLE[p.role].theatre || (p.rooms||[]).length) return;
+    if(id ? p.list===id : (!p.list || !rotaList(d, p.list))){ delete p.list; p.rooms = [n]; }
+  });
+  if(L) d.lists = d.lists.filter(l=>l.id!==id);
+  rotaMergeSame(d);
+  return true;
+}
+// Move a room's list to another room; whatever was there swaps over.
+function rotaRoomSwap(d, a, b){
+  if(a===b) return false;
+  const ra = d.rooms[a]; d.rooms[a] = d.rooms[b]; d.rooms[b] = ra;
+  d.people.forEach(p=>{ p.rooms = (p.rooms||[]).map(x=>x===a ? b : x===b ? a : x); });
+  const acks = {};
+  Object.keys(d.acks||{}).forEach(k=>{
+    const m = /^r([123])\.(.*)$/.exec(k);
+    acks[m ? 'r'+(+m[1]===a ? b : +m[1]===b ? a : +m[1])+'.'+m[2] : k] = d.acks[k];
+  });
+  d.acks = acks;
+  return true;
+}
+// Take a list off the day: a room's list (n) or a list with no room (id), with its team. Someone
+// also working in another room just loses this one.
+function rotaListRemove(d, id, n){
+  if(n){
+    d.people = d.people.filter(p=>{
+      if(!(p.rooms||[]).includes(n)) return true;
+      p.rooms = p.rooms.filter(x=>x!==n);
+      return p.rooms.length>0 || !ROTA_ROLE[p.role].theatre;
+    });
+    d.rooms[n] = rotaBlankRoom();
+    rotaDropRoomAcks(d, n);
+    return true;
+  }
+  if(id){
+    d.people = d.people.filter(p=>p.list!==id);
+    d.lists = (d.lists||[]).filter(l=>l.id!==id);
+    return true;
+  }
+  // the people with no theatre and no list
+  d.people = d.people.filter(p=>!(ROTA_ROLE[p.role].theatre && !(p.rooms||[]).length && (!p.list || !rotaList(d, p.list))));
+  return true;
+}
+// Allocation's "Put in Theatre 1" (and the like), with a swap question if the room is in use.
+function rotaListPlaceUI(date, id, n, ctx){
+  if(!isSuperadmin('rota.manage')){ toast('You can view the rota but not change it'); return Promise.resolve(false); }
+  const day = rotaDayObj(date);
+  if(id && !rotaList(day, id)) return Promise.resolve(false);
+  if(rotaRoomUsed(day, n)){
+    const who = rotaListSurgeons(day, n).join(' / ') || 'another list';
+    if(!confirm(ROTA_ROOM_NAME[n]+' already has '+who+' on '+rotaNice(date)+'.\n\nSwap them? That list goes back to "no theatre yet" with its team, and this one goes in '+ROTA_ROOM_NAME[n]+'.')) return Promise.resolve(false);
+  }
+  return rotaEdit(date, ctx, d=>{ rotaListPlace(d, id, n); });
+}
 
 /* ---- people ---- */
 function rotaPeople(day, role, room){
@@ -7909,7 +8082,8 @@ function rotaGaps(day){
   const gaps = [];
   if(!day) return gaps;
   const run = rotaRoomsRunning(day);
-  if(!run.length) return gaps;
+  const un = rotaUnplaced(day).length;
+  if(!run.length && !un) return gaps;
   const has = (role, n)=>rotaPeople(day, role, n).some(p=>String(p.name||'').trim());
   run.forEach(n=>{
     const room = day.rooms[n], nm = ROTA_ROOM_NAME[n], la = rotaLaOnly(room);
@@ -7926,7 +8100,6 @@ function rotaGaps(day){
     if(!has('theatre_hca', n)) add('theatre_hca', 'Theatre HCA');
     if(!has('recovery', n)) add('recovery', 'Recovery nurse / ODP');
   });
-  const un = rotaUnplaced(day).length;
   if(un) gaps.push({key:'unplaced', room:0, role:'', label:un+' '+(un===1?'person has':'people have')+' no theatre yet'});
   const cover = (role, shift, label)=>{
     if(!((day.people)||[]).some(p=>p.role===role && p.shift===shift && String(p.name||'').trim()))
@@ -7938,6 +8111,30 @@ function rotaGaps(day){
   return gaps;
 }
 function rotaOpenGaps(day){ return rotaGaps(day).filter(g=>!(day.acks && day.acks[g.key])); }
+/* ---- months (migration 20261129100000_rota_bookings.sql). Lists are booked months ahead, so
+   gaps are only flagged in a month that has been OPENED for staffing (Bookings). A month with no
+   status is "not open"; every month before ROTA_BOOK_FROM counts as closed, so nothing changes
+   for days already in use. Closing a month greys its gaps out in Bookings; Allocation and the
+   grid keep showing them. Safety net: the next ROTA_GAP_SOON_DAYS days always show their gaps.
+   rotaGaps / rotaOpenGaps stay the truth (the day lock uses them); these only decide what is shown. ---- */
+const ROTA_BOOK_FROM = '2026-12';
+const ROTA_GAP_SOON_DAYS = 14;
+const ROTA_MONTH_LABEL = {open:'Open for staffing', closed:'Closed', not_open:'Not open'};
+function rotaMonthKey(date){ return String(date||'').slice(0,7); }
+function rotaMonthStatus(date){
+  const k = rotaMonthKey(date);
+  const row = (state.rotaMonths||[]).find(m=>m && m.month===k);
+  if(row && (row.status==='open' || row.status==='closed')) return row.status;
+  return k < ROTA_BOOK_FROM ? 'closed' : 'not_open';
+}
+function rotaTodayIso(){ return rotaISO(new Date(new Date().setHours(12,0,0,0))); }
+function rotaGapsShown(date){
+  if(rotaMonthStatus(date)!=='not_open') return true;
+  const soon = rotaISO(new Date(new Date(rotaTodayIso()+'T12:00').getTime()+(ROTA_GAP_SOON_DAYS-1)*864e5));
+  return String(date) <= soon;
+}
+function rotaShownGaps(day){ return day && rotaGapsShown(day.date) ? rotaOpenGaps(day) : []; }
+function rotaShownAllGaps(day){ return day && rotaGapsShown(day.date) ? rotaGaps(day) : []; }
 // Scrubs: your guide is 1-2 for one room, 2-4 for two, 3-5 for three. Advice only, never a gap.
 function rotaScrubAdvice(day){
   const run = rotaRoomsRunning(day); if(!run.length) return '';
@@ -8094,8 +8291,10 @@ function rotaDayPayload(d){
   return {
     notes: d.notes||'', acks: d.acks||{},
     times: smsTimeOk(d.times && d.times.nightTeam) ? {nightTeam: d.times.nightTeam} : {},
-    people: (d.people||[]).filter(p=>String(p.name||'').trim()).map(p=>({id:p.id, role:p.role, name:String(p.name).trim(),
-      rooms:p.rooms||[], shift:p.shift||null, star:!!p.star, time:smsTimeOk(p.time)?p.time:null, lead:!!p.lead})),
+    people: (d.people||[]).filter(p=>String(p.name||'').trim()).map(p=>Object.assign({id:p.id, role:p.role, name:String(p.name).trim(),
+      rooms:p.rooms||[], shift:p.shift||null, star:!!p.star, time:smsTimeOk(p.time)?p.time:null, lead:!!p.lead}, p.list ? {list:p.list} : {})),
+    lists: (d.lists||[]).map(l=>({id:l.id, tags:l.tags||[], laNoAnaesthetist:!!l.laNoAnaes, startTime: smsTimeOk(l.startTime)?l.startTime:'',
+      detail:l.detail||'', colour:l.colour||'', cases:rotaCasesNoPat(l.cases)})),
     rooms: Object.fromEntries(ROTA_ROOMS.map(n=>{ const r = d.rooms[n];
       return [n, {running:!!r.running, tags:r.tags||[], laNoAnaesthetist:!!r.laNoAnaes, startTime: smsTimeOk(r.startTime)?r.startTime:'',
         detail:r.detail||'', colour:r.colour||'', cases:rotaCasesNoPat(r.cases)}]; }))
@@ -8131,7 +8330,8 @@ async function rotaSaveDay(date, opts){
   try{
     const res = await api({action:'rotaSaveDay', date, expectedUpdatedAt: existing ? existing.updatedAt : null, day: rotaDayPayload(d)});
     const obj = rotaNormDay(JSON.parse(JSON.stringify(d)));
-    if(Array.isArray(res.people)) obj.people = rotaNormDay({people:res.people}).people;   // ids as the server stored them
+    if(Array.isArray(res.lists)) obj.lists = rotaNormDay({lists:res.lists}).lists;
+    if(Array.isArray(res.people)) obj.people = rotaNormDay({people:res.people, lists:obj.lists}).people;   // ids as the server stored them
     obj.updatedAt = res.updatedAt;
     done(obj);
     ok = true;
@@ -8167,7 +8367,7 @@ function updateRotaBadge(){
   const el = document.getElementById('rotaBadge'); if(!el) return;
   if(!isSuperadmin('rota.view')){ el.style.display='none'; return; }
   const mon = rotaMonday(0); let n=0;
-  for(let i=0;i<7;i++) n += rotaOpenGaps(rotaDayObj(rotaISO(new Date(mon.getTime()+i*864e5)))).length;
+  for(let i=0;i<7;i++) n += rotaShownGaps(rotaDayObj(rotaISO(new Date(mon.getTime()+i*864e5)))).length;
   el.textContent = n;
   el.style.display = n ? '' : 'none';
 }
@@ -9120,7 +9320,7 @@ function rotaRoomRoles(n){ return n===3 ? ['surgeon','scrub','recovery','theatre
 function rotaRoomBlock(date, day, n, locked){
   const r = day.rooms[n];
   const dis = locked ? 'disabled' : '';
-  const gaps = rotaGaps(day);
+  const gaps = rotaShownAllGaps(day);
   const colourBar = r.colour ? `<span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${rotaEsc(r.colour)};border:1px solid rgba(0,0,0,.2)"></span>` : '';
   const tags = rotaTagOptions().map((t,i)=>`<button class="rtag ${r.tags.includes(t)?'on':''}" ${dis} onclick="rotaRoomToggleTag('${date}',${n},rotaTagOptions()[${i}],'alloc')">${rotaEsc(t)}</button>`).join('')
     + `<button class="rtag" ${dis} title="Add an option to this list (kept for every day)" onclick="rotaAddTagOption('${date}',${n},'alloc')">＋</button>`;
@@ -9160,17 +9360,35 @@ function rotaRoomBlock(date, day, n, locked){
     </div>`;
 }
 function rotaUnplacedStrip(date, day, ctx, locked){
-  const un = rotaUnplaced(day);
-  if(!un.length) return '';
+  const un = rotaUnplaced(day), lists = day.lists||[];
+  if(!un.length && !lists.length) return '';
   const ack = day.acks && day.acks.unplaced;
-  return `<div class="note" style="margin-top:10px;${ack?'':'background:var(--red-bg);border-color:var(--red);color:var(--red)'}">
-    <strong>Not given a theatre yet:</strong> ${un.map(p=>rotaChip(date, day, p, ctx, true)).join('')}
-    <div style="font-size:12px;margin-top:4px">Click a name to choose their theatre. They can't be texted until they have one.</div>
-    ${ack?rotaGapNote(date, day, 'unplaced', ctx, locked):(locked?'':`<button class="rchip radd" onclick="rotaAck('${date}','unplaced','${ctx}')">🔕 Cover note</button>`)}</div>`;
+  const loud = un.length && !ack && rotaGapsShown(date);
+  const dis = locked ? 'disabled' : '';
+  const put = id=>ROTA_ROOMS.map(n=>`<button class="rtag" ${dis} onclick="rotaListPlaceUI('${date}',${id==null?'null':rotaJsArg(id)},${n},'${ctx}')" title="Put this list and its team in ${ROTA_ROOM_NAME[n]}">${ROTA_ROOM_NAME[n]}</button>`).join('');
+  const rows = lists.map((L, i)=>{
+    const ppl = rotaListPeople(day, L.id).filter(p=>String(p.name||'').trim());
+    const sur = [...new Set(ppl.filter(p=>p.role==='surgeon').map(p=>p.name))];
+    const team = ppl.filter(p=>p.role!=='surgeon');
+    return `<div class="rlistrow"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <strong>${rotaEsc(sur.join(' / ') || 'List '+(i+1)+' (no surgeon yet)')}</strong>
+        ${L.tags.length?`<span class="rgmuted">${rotaEsc(L.tags.join(', '))}</span>`:''}${L.detail?`<span class="rgmuted">· ${rotaEsc(L.detail)}</span>`:''}${L.startTime?`<span class="rgmuted">· starts ${rotaEsc(L.startTime)}</span>`:''}
+        <span style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center"><span class="rgmuted">Put in:</span>${put(L.id)}</span></div>
+      <div style="margin-top:4px">${team.map(p=>rotaChip(date, day, p, ctx, false)).join('') || '<span class="rgmuted">No team yet</span>'}</div></div>`;
+  }).join('');
+  const loose = un.filter(p=>!p.list || !rotaList(day, p.list));
+  const looseRow = loose.length ? `<div class="rlistrow"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><strong>Not in a list</strong>
+        <span style="margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;align-items:center"><span class="rgmuted">Put them all in:</span>${put(null)}</span></div>
+      <div style="margin-top:4px">${loose.map(p=>rotaChip(date, day, p, ctx, true)).join('')}</div>
+      <div style="font-size:12px;margin-top:4px">Or click a name to choose their theatre.</div></div>` : '';
+  return `<div class="note" style="margin-top:10px;${loud?'background:var(--red-bg);border-color:var(--red);color:var(--red)':''}">
+    <strong>No theatre yet</strong> <span style="font-size:12px">— lists booked in Bookings wait here until they are given a theatre. Nobody on them can be texted until then.</span>
+    ${rows}${looseRow}
+    ${un.length ? (ack?rotaGapNote(date, day, 'unplaced', ctx, locked):(locked?'':`<button class="rchip radd" onclick="rotaAck('${date}','unplaced','${ctx}')">🔕 Cover note</button>`)) : ''}</div>`;
 }
 function rotaCoverBlock(date, day, ctx, locked){
   const dis = locked ? 'disabled' : '';
-  const gaps = rotaGaps(day);
+  const gaps = rotaShownAllGaps(day);
   const order = {day:0, night:1, am:0, pm:1};
   const rows = ROTA_COVER_ROLES.map(role=>{
     const ppl = rotaPeople(day, role).filter(p=>String(p.name||'').trim()).sort((a,b)=>(order[a.shift]||0)-(order[b.shift]||0));
@@ -9190,7 +9408,7 @@ function rotaDayCard(date, opts){
   opts = opts||{};
   const day = rotaDayObj(date);
   const unsaved = !!_rotaDrafts[date];
-  const open = rotaOpenGaps(day).length;
+  const open = rotaShownGaps(day).length, shown = rotaGapsShown(date);
   const prov = (day.people||[]).filter(p=>p.star && String(p.name||'').trim()).length;
   const run = rotaRoomsRunning(day), running = run.length>0;
   const locked = rotaIsLocked(date, day);
@@ -9200,9 +9418,10 @@ function rotaDayCard(date, opts){
   const roomBtns = ROTA_ROOMS.map(n=>{ const on = run.includes(n);
     return `<button class="rtag ${on?'on':''}" id="rotaRoom_${date.replace(/-/g,'')}_${n}" ${locked?'disabled':''} onclick="rotaRoomToggleRunning('${date}',${n},'alloc')" title="${on?'Running — click to stop using it this day':'Not in use — click to run a list here'}">${on?'✓ ':''}${ROTA_ROOM_NAME[n]}</button>`; }).join('');
   const head = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <h2 style="margin:0"><span class="led ${running?(open?'red':'green'):'amber'}"></span>${rotaNice(date)}</h2>
+      <h2 style="margin:0"><span class="led ${running&&shown?(open?'red':'green'):'amber'}"></span>${rotaNice(date)}</h2>
       <span style="display:flex;gap:4px;flex-wrap:wrap">${roomBtns}</span>
       ${open?`<span style="background:var(--red-bg);color:var(--red);border:1px solid var(--red);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700">${open} gap${open>1?'s':''}</span>`
+            :running&&!shown?`<span style="background:var(--mist);color:var(--ink-soft);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700" title="Gaps show once the month is opened in Bookings">Month not open yet</span>`
             :running?`<span style="background:var(--ok-bg);color:var(--ok);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700">Covered ✓</span>`:''}
       ${locked?`<span style="background:var(--mist);color:var(--ink-soft);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700">🔒 Locked</span>`:''}
       ${collapsible?`<button class="btn" onclick="rotaToggleDayCollapse('${date}')" title="${collapsed?'Expand this day':'Collapse this day'}">${collapsed?'▸ Expand':'▾ Collapse'}</button>`:''}
@@ -9215,7 +9434,7 @@ function rotaDayCard(date, opts){
         <button class="btn" onclick="rotaDayPDF('${date}')" title="Wall-display PDF for the Recovery room TV">⬇ Day PDF</button>
         ${unsaved?`<button class="btn" onclick="rotaDiscardDraft('${date}')" title="Forget the changes you haven't saved">Discard</button>`:''}
         <button class="btn primary" id="rotaSaveBtn_${date}" onclick="${locked?`rotaUnlockDay('${date}')`:`rotaSaveDay('${date}')`}">${locked?'🔓 Edit day':(unsaved?'● Save day':'Save day')}</button></span></div>`;
-  const hasPeople = (day.people||[]).some(p=>String(p.name||'').trim());
+  const hasPeople = (day.people||[]).some(p=>String(p.name||'').trim()) || (day.lists||[]).length>0;
   if((!running && !hasPeople) || collapsed) return `<div class="gaspanel">${head}</div>`;
   return `<div class="gaspanel">${head}
     ${run.map(n=>rotaRoomBlock(date, day, n, locked)).join('')}
@@ -9249,7 +9468,7 @@ function rotaMonthView(){
     const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(dnum).padStart(2,'0')}`;
     const day = rotaDayObj(iso);
     const run = rotaRoomsRunning(day), running = run.length>0;
-    const open = rotaOpenGaps(day).length;
+    const open = rotaShownGaps(day).length;
     const prov = (day.people||[]).filter(p=>p.star && String(p.name||'').trim()).length;
     const cols = run.map(n=>day.rooms[n].colour).filter(Boolean);
     const stripe = cols.length ? `<div style="display:flex;height:4px;border-radius:2px;overflow:hidden;margin-top:3px">${cols.map(c=>`<div style="flex:1;background:${rotaEsc(c)}"></div>`).join('')}</div>` : '';
@@ -9339,7 +9558,7 @@ function rotaAllocView(){
     return '<h1>Allocation</h1><div class="sub">Only super admins can see the theatre rota.</div>';
   const mon = rotaMonday(_rotaWk);
   const days=[]; for(let i=0;i<7;i++) days.push(rotaISO(new Date(mon.getTime()+i*864e5)));
-  let open=0; days.forEach(d=>open+=rotaOpenGaps(rotaDayObj(d)).length);
+  let open=0; days.forEach(d=>open+=rotaShownGaps(rotaDayObj(d)).length);
   const tab=(id,lab)=>`<button onclick="_rotaMode='${id}';_rotaOpenDay=null;render()"
       style="padding:8px 16px;border:none;border-bottom:3px solid ${_rotaMode===id?'var(--pine)':'transparent'};
       background:none;font-weight:${_rotaMode===id?'700':'600'};font-size:14px;color:${_rotaMode===id?'var(--pine)':'var(--ink-soft)'}">${lab}</button>`;
@@ -9383,6 +9602,1037 @@ function rotaAllocView(){
 }
 
 /* =================================================================================
+   BOOKINGS (view 'rotabook'): Ruby's Excel rota inside the app. One column per theatre list,
+   roles down the side, names typed straight into the cells: Enter moves down, Tab across, the
+   arrows move, F2 or a double-click edits what is there, Delete clears, Ctrl+C / Ctrl+V copy and
+   paste (blocks too), Ctrl+Z undoes. The same days as the Rota grid and Allocation
+   (rota_days.people / lists and the rooms): every change is saved to its day at once through the
+   version-checked rota_save_day_v2, one save at a time per day, and a change made while a save is
+   on its way is saved straight after it. If another screen changed the day first, the change is
+   made again on top of the newer day, unless that same cell was changed there (then theirs stays,
+   and a message says so).
+   A list needs no theatre: its team stays together (person.list) until someone gives it one, in
+   the box above its column or in Allocation.
+   Months: gaps are marked only in a month opened for staffing; a closed month's are greyed out.
+   ================================================================================= */
+let _book = {span:'month', off:0, wd:'', surgeon:'', sel:null, anchor:null, edit:null, swap:null, scroll:null, selX:null};
+const _bookQ = {};      // date -> {pending:[edit], running, tries, failed}
+const _bookWork = {};   // date -> the day with the changes the server hasn't confirmed yet (what is shown)
+const _bookUndo = [];   // groups of [{date, col, row, text}], newest last
+let _bookLayout = null; // the columns on screen: {cols, dayFirst:{date:index}, dayLast:{date:index}}
+const BOOK_ROWS = [
+  {k:'tags', label:'GA / LA'}, {k:'detail', label:'Notes'}, {k:'start', label:'List starts'},
+  {k:'surgeon', role:'surgeon'}, {k:'anaesthetist', role:'anaesthetist'}, {k:'sfa', role:'sfa'},
+  {k:'scrub', role:'scrub'}, {k:'odp', role:'odp'}, {k:'recovery', role:'recovery'}, {k:'theatre_hca', role:'theatre_hca'},
+  {k:'ward_nurse.day', role:'ward_nurse', shift:'day', label:'Ward nurse (day)'},
+  {k:'ward_nurse.night', role:'ward_nurse', shift:'night', label:'Night nurse'},
+  {k:'ward_hca.day', role:'ward_hca', shift:'day', label:'Ward HCA (day)'},
+  {k:'ward_hca.night', role:'ward_hca', shift:'night', label:'Night HCA'},
+  {k:'rmo.day', role:'rmo', shift:'day', label:'RMO (day)'},
+  {k:'rmo.night', role:'rmo', shift:'night', label:'RMO (night)'},
+  {k:'reception.am', role:'reception', shift:'am', label:'Reception AM'},
+  {k:'reception.pm', role:'reception', shift:'pm', label:'Reception PM'},
+  {k:'housekeeping.am', role:'housekeeping', shift:'am', label:'Housekeeping AM'},
+  {k:'housekeeping.pm', role:'housekeeping', shift:'pm', label:'Housekeeping PM'},
+  {k:'notes', label:'Day notes'}
+];
+const BOOK_ROW = Object.fromEntries(BOOK_ROWS.map(r=>[r.k, r]));
+const BOOK_SPANS = [['week','Week'],['2weeks','2 weeks'],['month','Month'],['3months','3 months'],['12months','12 months']];
+const BOOK_WEEKDAYS = [['1','Mondays'],['2','Tuesdays'],['3','Wednesdays'],['4','Thursdays'],['5','Fridays'],['6','Saturdays'],['0','Sundays']];
+function bookRowLabel(r){ return r.label || ROTA_ROLE[r.role].label; }
+function bookIsDayRow(row){ const R = BOOK_ROW[row]; return !!(R && (R.shift || row==='notes')); }
+function bookClone(x){ return JSON.parse(JSON.stringify(x)); }
+function bookDay(date){ return _bookWork[date] || rotaDayObj(date); }
+function bookShort(date){ return rotaNice(date, {weekday:'short', day:'numeric', month:'short'}); }
+
+/* ---- which days and columns are on screen ---- */
+function bookSpanDates(){
+  const g = _book, out = [], now = new Date();
+  const months = {month:1, '3months':3, '12months':12}[g.span];
+  if(months){
+    const first = new Date(now.getFullYear(), now.getMonth()+g.off*months, 1, 12);
+    const end = new Date(first.getFullYear(), first.getMonth()+months, 0, 12);
+    for(let d = first; d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1, 12)) out.push(rotaISO(d));
+    return out;
+  }
+  const len = g.span==='2weeks' ? 14 : 7, mon = rotaMonday(g.off*(len/7));
+  for(let i=0;i<len;i++) out.push(rotaISO(new Date(mon.getTime()+i*864e5)));
+  return out;
+}
+function bookDates(){
+  const wd = String(_book.wd==null ? '' : _book.wd);
+  return bookSpanDates().filter(iso=>wd==='' || String(new Date(iso+'T12:00').getDay())===wd);
+}
+function bookSpanLabel(){
+  const d = bookSpanDates(); if(!d.length) return '';
+  const a = new Date(d[0]+'T12:00'), b = new Date(d[d.length-1]+'T12:00');
+  if(_book.span==='month') return a.toLocaleDateString('en-GB', {month:'long', year:'numeric'});
+  if(_book.span==='3months' || _book.span==='12months')
+    return a.toLocaleDateString('en-GB', {month:'short', year:'numeric'})+' – '+b.toLocaleDateString('en-GB', {month:'short', year:'numeric'});
+  return a.toLocaleDateString('en-GB', {day:'numeric', month:'short'})+' – '+b.toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+}
+// the people of one role in one column: a room, a list with no room, or people with neither
+function bookColPeople(day, c, role){
+  const ppl = ((day && day.people)||[]).filter(p=>p.role===role && String(p.name||'').trim());
+  if(c.room) return ppl.filter(p=>(p.rooms||[]).includes(c.room));
+  if(c.list) return ppl.filter(p=>p.list===c.list && !(p.rooms||[]).length);
+  if(c.loose) return ppl.filter(p=>ROTA_ROLE[p.role].theatre && !rotaPersonRooms(day, p).length && (!p.list || !rotaList(day, p.list)));
+  return [];
+}
+function bookColSurgeons(day, c){ return bookColPeople(day, c, 'surgeon').map(p=>p.name); }
+function bookHasLoose(day){
+  return ((day && day.people)||[]).some(p=>ROTA_ROLE[p.role].theatre && String(p.name||'').trim() && !rotaPersonRooms(day, p).length && (!p.list || !rotaList(day, p.list)));
+}
+// a day's columns: running rooms (T1, T2, Minor op), then lists with no room, then anyone with neither
+function bookDayCols(date){
+  const day = bookDay(date), cols = [];
+  rotaRoomsRunning(day).forEach(n=>cols.push({date, id:'r'+n, room:n}));
+  (day.lists||[]).forEach(L=>cols.push({date, id:'L-'+L.id, list:L.id}));
+  if(bookHasLoose(day)) cols.push({date, id:'x', loose:true});
+  return cols;
+}
+function bookColFind(date, id){
+  const cs = bookDayCols(date);
+  if(id==='e' && !cs.length) return {date, id:'e', empty:true};
+  return cs.find(c=>c.id===id) || null;
+}
+function bookCols(dates){
+  const out = [], sq = String(_book.surgeon||'').trim().toLowerCase();
+  dates.forEach(date=>{
+    const day = bookDay(date);
+    let mine = bookDayCols(date);
+    if(sq){ mine = mine.filter(c=>bookColSurgeons(day, c).some(s=>s.toLowerCase()===sq)); if(!mine.length) return; }
+    if(!mine.length) mine = [{date, id:'e', empty:true}];
+    mine.forEach((c, i)=>{ c.first = i===0; c.n = mine.length; out.push(c); });
+  });
+  return out;
+}
+function bookColTarget(day, c){
+  if(!c) return null;
+  if(c.room) return day.rooms[c.room];
+  if(c.list) return rotaList(day, c.list);
+  return null;
+}
+// what a cell holds, as text (what is copied, and what the editor starts with)
+function bookCellText(day, c, row){
+  const R = BOOK_ROW[row]; if(!R || !day) return '';
+  if(row==='notes') return day.notes||'';
+  if(R.shift) return (day.people||[]).filter(p=>p.role===R.role && p.shift===R.shift && String(p.name||'').trim()).map(p=>p.name).join(' / ');
+  if(!c) return '';
+  if(R.role) return bookColPeople(day, c, R.role).map(p=>p.name).join(' / ');
+  const t = bookColTarget(day, c); if(!t) return '';
+  if(row==='tags') return (t.tags||[]).join(', ');
+  if(row==='detail') return t.detail||'';
+  if(row==='start') return t.startTime||'';
+  return '';
+}
+// a list's own details (GA / LA, notes, start) need a list: not on "Not in a list"
+function bookCellEditable(c, row){
+  if(bookIsDayRow(row)) return true;
+  if(!c) return false;
+  if(c.loose && !BOOK_ROW[row].role) return false;
+  return true;
+}
+
+/* ---- reading what was typed ---- */
+function bookNames(text){
+  const seen = new Set(), out = [];
+  String(text==null ? '' : text).split(/[\/,&+;|\n]/).forEach(s=>{
+    const n = s.trim().replace(/\s+/g, ' ');
+    if(!n || n.length>120) return;
+    const k = n.toLowerCase(); if(seen.has(k)) return;
+    seen.add(k); out.push(n);
+  });
+  return out;
+}
+function bookParseTags(text){
+  const opts = rotaTagOptions(), tags = [], bad = [];
+  const find = w=>opts.find(o=>o.toLowerCase()===String(w).toLowerCase());
+  String(text||'').split(/[,\/+;|\n]/).map(s=>s.trim()).filter(Boolean).forEach(part=>{
+    const one = find(part);
+    if(one){ if(!tags.includes(one)) tags.push(one); return; }
+    const all = part.split(/\s+/).map(find);
+    if(all.every(Boolean)) all.forEach(t=>{ if(!tags.includes(t)) tags.push(t); });
+    else bad.push(part);
+  });
+  return {tags, bad};
+}
+// "7:30", "0730", "730", "7.30", "8", "8am", "1pm" -> "HH:MM"; '' stays ''; anything else null
+function bookParseTime(text){
+  const s = String(text||'').trim().toLowerCase().replace(/\s+/g, '');
+  if(!s) return '';
+  const m = /^(\d{1,2})(?:[:.h]?(\d{2}))?(am|pm)?$/.exec(s);
+  if(!m) return null;
+  let h = +m[1]; const mi = m[2] ? +m[2] : 0;
+  if(m[3]==='pm' && h<12) h += 12;
+  if(m[3]==='am' && h===12) h = 0;
+  if(h>23 || mi>59) return null;
+  return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0');
+}
+// the text a cell would hold after this was typed (to tell whether anything changed)
+function bookNorm(row, text){
+  const R = BOOK_ROW[row];
+  if(row==='tags') return bookParseTags(text).tags.join(', ');
+  if(row==='start'){ const t = bookParseTime(text); return t==null ? String(text) : t; }
+  if(R && R.role) return bookNames(text).join(' / ');
+  return String(text==null ? '' : text).trim();
+}
+
+/* ---- changing a day draft (pure: also used to show changes before they are saved) ---- */
+// Set one column's names for a role. Names kept keep their ★, own time and Lead; the order typed is kept.
+function bookSetTeam(d, col, role, text){
+  const names = bookNames(text), cur = bookColPeople(d, col, role), keep = [];
+  names.forEach(name=>{
+    const low = name.toLowerCase();
+    let p = cur.find(x=>x.name.trim().toLowerCase()===low);
+    if(p){ p.name = name; keep.push(p); return; }
+    if(col.room){   // already in this role in another room that day: now in this one too
+      p = d.people.find(x=>x.role===role && x.name.trim().toLowerCase()===low && (x.rooms||[]).length);
+      if(p){ if(!p.rooms.includes(col.room)) p.rooms.push(col.room); keep.push(p); return; }
+    }
+    p = {id:rotaNewId(), role, name, rooms: col.room ? [col.room] : [], shift:null, star:false, time:'', lead:false};
+    if(col.list) p.list = col.list;
+    d.people.push(p); keep.push(p);
+  });
+  cur.forEach(p=>{
+    if(keep.includes(p)) return;
+    if(col.room && (p.rooms||[]).length>1){ p.rooms = p.rooms.filter(x=>x!==col.room); return; }
+    d.people = d.people.filter(x=>x!==p);
+  });
+  const slots = []; d.people.forEach((p, i)=>{ if(keep.includes(p)) slots.push(i); });
+  slots.forEach((ix, k)=>{ d.people[ix] = keep[k]; });
+  if(col.room) d.rooms[col.room].running = true;
+}
+function bookSetCover(d, role, shift, text){
+  const names = bookNames(text), cur = d.people.filter(p=>p.role===role && p.shift===shift), keep = [];
+  names.forEach(name=>{
+    const low = name.toLowerCase();
+    let p = cur.find(x=>x.name.trim().toLowerCase()===low);
+    if(p){ p.name = name; keep.push(p); return; }
+    p = {id:rotaNewId(), role, name, rooms:[], shift, star:false, time:'', lead:false};
+    d.people.push(p); keep.push(p);
+  });
+  cur.forEach(p=>{ if(!keep.includes(p)) d.people = d.people.filter(x=>x!==p); });
+  const slots = []; d.people.forEach((p, i)=>{ if(keep.includes(p)) slots.push(i); });
+  slots.forEach((ix, k)=>{ d.people[ix] = keep[k]; });
+}
+// the column an edit was made in, on this version of the day (null = it isn't there any more)
+function bookResolveCol(d, col){
+  if(!col) return null;
+  if(col.room) return rotaRoomRunning(d, col.room) ? {date:col.date, room:col.room} : null;
+  if(col.list){
+    if(rotaList(d, col.list)) return {date:col.date, list:col.list};
+    if(col.create && (d.lists||[]).length<8){ d.lists = (d.lists||[]).concat([rotaBlankList(col.list)]); return {date:col.date, list:col.list}; }
+    return null;
+  }
+  if(col.loose) return {date:col.date, loose:true};
+  return null;
+}
+// One change. false = not made (the cell or list changed elsewhere, or it no longer exists).
+function bookApplyEdit(d, e){
+  if(!e) return false;
+  if(e.kind==='op') return bookApplyOp(d, e);
+  const R = BOOK_ROW[e.row]; if(!R) return false;
+  const dayRow = bookIsDayRow(e.row);
+  const col = dayRow ? {date:e.date} : bookResolveCol(d, e.col);
+  if(!col) return false;
+  const cur = bookCellText(d, col, e.row);
+  if(String(cur).trim()!==String(e.before==null ? '' : e.before).trim()) return false;   // changed meanwhile: theirs stays
+  const text = String(e.text==null ? '' : e.text);
+  if(e.row==='notes'){ d.notes = text.trim(); return true; }
+  if(R.shift){ bookSetCover(d, R.role, R.shift, text); return true; }
+  if(R.role){ bookSetTeam(d, col, R.role, text); return true; }
+  const t = bookColTarget(d, col); if(!t) return false;
+  if(e.row==='tags'){ t.tags = bookParseTags(text).tags; return true; }
+  if(e.row==='detail'){ t.detail = text.trim(); return true; }
+  if(e.row==='start'){ const v = bookParseTime(text); if(v===null) return false; t.startTime = v; return true; }
+  return false;
+}
+function bookApplyOp(d, e){
+  if(e.op==='place'){ if(e.list && !rotaList(d, e.list)) return false; return rotaListPlace(d, e.list||null, e.room, e.newList); }
+  if(e.op==='move'){ if(!rotaRoomUsed(d, e.from)) return false; return rotaRoomSwap(d, e.from, e.room); }
+  if(e.op==='unplace'){ if(!rotaRoomUsed(d, e.from)) return false; rotaRoomUnplace(d, e.from, e.newList); return true; }
+  if(e.op==='remove'){
+    if(e.room) return rotaRoomUsed(d, e.room) ? rotaListRemove(d, null, e.room) : false;
+    if(e.list) return rotaList(d, e.list) ? rotaListRemove(d, e.list) : false;
+    return rotaListRemove(d, null, null);
+  }
+  if(e.op==='addlist'){
+    if(rotaList(d, e.list)) return true;
+    if((d.lists||[]).length>=8) return false;
+    d.lists = (d.lists||[]).concat([rotaBlankList(e.list)]);
+    return true;
+  }
+  if(e.op==='rename'){   // the swap tool: a different person in the same places (like rotaPersonReplace)
+    const low = String(e.from||'').trim().toLowerCase(); let n = 0;
+    d.people.forEach(p=>{ if(p.role===e.role && p.name.trim().toLowerCase()===low){ p.name = e.to; p.star = false; p.time = ''; p.lead = false; n++; } });
+    rotaMergeSame(d);
+    return n>0;
+  }
+  return false;
+}
+
+/* ---- saving: one save at a time per day ---- */
+// May this day be changed from here right now?
+function bookEditable(date, quiet){
+  if(!isSuperadmin('rota.manage')){ if(!quiet) toast('You can view the rota but not change it'); return false; }
+  if(_rotaDrafts[date]){ if(!quiet) toast(bookShort(date)+' has changes in Allocation that aren\'t saved yet. Save or discard them there first.'); return false; }
+  if(window._rotaSaving===date){ if(!quiet) toast('Still saving '+bookShort(date)+' — a moment…'); return false; }
+  if(!_bookWork[date] && rotaIsLocked(date, rotaDayObj(date))){
+    if(quiet) return false;
+    if(!confirm(bookShort(date)+' is fully covered, so it is locked.\n\nChange it anyway?')) return false;
+    _rotaUnlockedDays[date] = true;
+  }
+  return true;
+}
+function bookQueue(date){ return _bookQ[date] || (_bookQ[date] = {pending:[], running:false, tries:0, failed:false}); }
+function bookRebuildWork(date){
+  const q = _bookQ[date];
+  if(!q || !q.pending.length){ delete _bookWork[date]; return; }
+  const d = rotaNormDay(bookClone(rotaSaved(date) || blankRotaDay(date))); d.date = date;
+  q.pending.forEach(e=>bookApplyEdit(d, e));
+  ROTA_ROOMS.forEach(n=>rotaSyncCaseSurgeons(d, n));
+  _bookWork[date] = d;
+}
+function bookChange(date, edits){
+  edits = (edits||[]).filter(Boolean); if(!edits.length) return false;
+  const q = bookQueue(date);
+  edits.forEach(e=>{ e.date = date; });
+  q.pending.push(...edits); q.failed = false;
+  bookRebuildWork(date);
+  bookPaint();
+  bookRun(date);
+  return true;
+}
+async function bookRun(date){
+  const q = _bookQ[date]; if(!q || q.running) return;
+  q.running = true;
+  try{
+    while(q.pending.length){
+      const batch = q.pending.slice();
+      const base = rotaSaved(date);
+      const d = rotaNormDay(bookClone(base || blankRotaDay(date))); d.date = date;
+      const refused = batch.filter(e=>bookApplyEdit(d, e)===false);
+      ROTA_ROOMS.forEach(n=>rotaSyncCaseSurgeons(d, n));
+      d.theatres = rotaRoomsRunning(d).length;
+      let ok = false;
+      if(!LIVE) ok = true;
+      else {
+        try{
+          const res = await api({action:'rotaSaveDay', date, expectedUpdatedAt: base ? base.updatedAt : null, day: rotaDayPayload(d)});
+          if(Array.isArray(res.lists)) d.lists = rotaNormDay({lists:res.lists}).lists;
+          if(Array.isArray(res.people)) d.people = rotaNormDay({people:res.people, lists:d.lists}).people;   // ids as the server stored them
+          d.updatedAt = res.updatedAt;
+          ok = true;
+        }catch(err){
+          if(err.message==='ROTA_CONFLICT' && q.tries<3){ q.tries++; await rotaFetchDay(date); continue; }   // newer day: these changes go on top of it
+          q.pending.splice(0, batch.length); q.tries = 0; q.failed = true;
+          toast('Not saved — '+bookShort(date)+': '+(err.message==='ROTA_CONFLICT' ? 'this day keeps being changed on another screen. Please check it.' : err.message));
+          if(err.message==='ROTA_CONFLICT') await rotaFetchDay(date);
+        }
+      }
+      if(ok){
+        state.rota = state.rota || [];
+        const ix = state.rota.findIndex(r=>r.date===date);
+        if(ix>=0) state.rota[ix] = d; else state.rota.push(d);
+        q.pending.splice(0, batch.length); q.tries = 0;
+        if(refused.length) toast(refused.length===1
+          ? 'One change on '+bookShort(date)+' was not made: that cell was changed on another screen first, and now shows their version.'
+          : refused.length+' changes on '+bookShort(date)+' were not made: those cells were changed on another screen first, and now show their version.');
+        if(typeof updateRotaBadge==='function') updateRotaBadge();
+        if(LIVE) rotaSmsAfterSave(date);   // only ASKS about anyone already texted -- never sends
+      }
+      bookRebuildWork(date);
+      bookPaint();
+    }
+  } finally {
+    q.running = false;
+    bookRebuildWork(date);
+    bookPaint();
+  }
+}
+// One day again from the database (after a refused save), without reloading everything.
+async function rotaFetchDay(date){
+  if(!LIVE) return;
+  try{
+    const r1 = await sb.from('rota_days').select('*').eq('date', date);
+    if(r1.error) throw new Error(r1.error.message);
+    const row = (r1.data||[])[0];
+    let th = [];
+    if(row){ const r2 = await sb.from('rota_theatres').select('*').eq('day_id', row.id); if(r2.error) throw new Error(r2.error.message); th = r2.data||[]; }
+    state.rota = (state.rota||[]).filter(r=>r.date!==date);
+    if(row){ const d = rotaNormDay(rotaDaysFromRows([row], th)[0]); d.date = rotaSheetDate(d.date); state.rota.push(d); }
+  }catch(e){ await loadAll(); }
+}
+
+/* ---- one cell's change, and undo ---- */
+// The column an edit goes to: a day with no list yet gets a new one.
+function bookEditCol(c, date){
+  if(!c) return {date};
+  if(c.empty) return {date, list: rotaNewListId(), create:true};
+  return {date, id:c.id, room:c.room||null, list:c.list||null, loose:!!c.loose};
+}
+// Build the change for one cell (nothing if it would not change anything). made = {date: list id}
+// so every cell pasted into one empty column goes to the same new list.
+function bookCellEdit(date, colId, row, text, made){
+  const day = bookDay(date), dayRow = bookIsDayRow(row);
+  let c = dayRow ? null : bookColFind(date, colId);
+  if(!dayRow && !c) return null;
+  if(!bookCellEditable(c, row)) return null;
+  const before = bookCellText(day, c, row);
+  if(bookNorm(row, text)===bookNorm(row, before)) return null;
+  let col;
+  if(c && c.empty && made && made[date]) col = {date, list:made[date], create:true};
+  else { col = bookEditCol(c, date); if(c && c.empty && made) made[date] = col.list; }
+  const newId = col.list ? 'L-'+col.list : (c ? c.id : colId);
+  return {edit:{kind:'cell', col, row, text:String(text==null?'':text), before}, undo:{date, col:newId, row, text:before}, colId:newId};
+}
+function bookPushUndo(group){ if(group && group.length){ _bookUndo.push(group); if(_bookUndo.length>50) _bookUndo.shift(); } }
+function bookUndo(){
+  const g = _bookUndo.pop();
+  if(!g){ toast('Nothing to undo'); return; }
+  const byDate = {};
+  g.forEach(u=>{
+    if(!bookEditable(u.date, true) && !bookEditable(u.date)) return;
+    const r = bookCellEdit(u.date, u.col, u.row, u.text);
+    if(r) (byDate[u.date] = byDate[u.date]||[]).push(r.edit);
+  });
+  const dates = Object.keys(byDate);
+  if(!dates.length){ toast('Nothing to undo there now'); return; }
+  dates.forEach(dt=>bookChange(dt, byDate[dt]));
+  toast('Undone');
+}
+// Set many cells: [{date, col, row, text}]. Grouped per day, one undo step.
+function bookSetCells(list){
+  const byDate = {}, undo = [], made = {}, asked = {};
+  let skipped = 0, last = null;
+  list.forEach(x=>{
+    if(!(x.date in asked)) asked[x.date] = bookEditable(x.date);
+    if(!asked[x.date]){ skipped++; return; }
+    const r = bookCellEdit(x.date, x.col, x.row, x.text, made);
+    if(!r) return;
+    (byDate[x.date] = byDate[x.date]||[]).push(r.edit);
+    undo.push(r.undo); last = {date:x.date, col:r.colId, row:x.row};
+  });
+  Object.keys(byDate).forEach(dt=>bookChange(dt, byDate[dt]));
+  bookPushUndo(undo);
+  return {changed: undo.length, skipped, last};
+}
+
+/* ---- the selection and moving around ---- */
+function bookSelXY(sel){
+  const L = _bookLayout, s = sel || _book.sel;
+  if(!L || !s || !L.cols.length) return null;
+  let x = L.cols.findIndex(c=>c.date===s.date && c.id===s.col);
+  if(x<0) x = (s.date in L.dayFirst) ? L.dayFirst[s.date] : 0;
+  let y = BOOK_ROWS.findIndex(r=>r.k===s.row); if(y<0) y = 0;
+  return {x, y};
+}
+function bookSelAt(x, y){
+  const L = _bookLayout; if(!L || !L.cols.length) return null;
+  x = Math.max(0, Math.min(L.cols.length-1, x)); y = Math.max(0, Math.min(BOOK_ROWS.length-1, y));
+  const c = L.cols[x];
+  return {date:c.date, col:c.id, row:BOOK_ROWS[y].k};
+}
+function bookMove(dx, dy, extend){
+  const L = _bookLayout, p = bookSelXY(); if(!L || !p) return;
+  let {x, y} = p;
+  if(dy){
+    y = Math.max(0, Math.min(BOOK_ROWS.length-1, y+dy));
+    if(_book.selX!=null && L.cols[_book.selX] && L.cols[_book.selX].date===L.cols[x].date) x = _book.selX;
+  }
+  if(dx){
+    if(bookIsDayRow(BOOK_ROWS[y].k)){   // a day row: one cell per day
+      const date = L.cols[x].date;
+      x = dx>0 ? L.dayLast[date]+1 : L.dayFirst[date]-1;
+      if(x<0 || x>=L.cols.length) return;
+      if(dx<0) x = L.dayFirst[L.cols[x].date];
+    } else x = x+dx;
+    if(x<0 || x>=L.cols.length) return;
+    _book.selX = x;
+  }
+  if(!bookIsDayRow(BOOK_ROWS[y].k) && !dx && _book.selX==null) _book.selX = x;
+  _book.sel = bookSelAt(x, y);
+  if(!extend) _book.anchor = Object.assign({}, _book.sel);
+  bookSelPaint();
+  const el = bookCellEl(_book.sel);
+  if(el && el.scrollIntoView) el.scrollIntoView({block:'nearest', inline:'nearest'});
+}
+// a cell's element: day rows are one cell per day, at the day's first column
+function bookCellId(x, y){
+  const L = _bookLayout; if(!L || !L.cols[x]) return '';
+  if(bookIsDayRow(BOOK_ROWS[y].k)) x = L.dayFirst[L.cols[x].date];
+  return 'bk_'+x+'_'+y;
+}
+function bookCellEl(sel){ const p = bookSelXY(sel); return p ? document.getElementById(bookCellId(p.x, p.y)) : null; }
+// the cells between the anchor and the selection: rows of [x, y]
+function bookRange(){
+  const a = bookSelXY(_book.anchor || _book.sel), b = bookSelXY();
+  if(!a || !b) return [];
+  const out = [];
+  for(let y=Math.min(a.y,b.y); y<=Math.max(a.y,b.y); y++){
+    const row = [];
+    for(let x=Math.min(a.x,b.x); x<=Math.max(a.x,b.x); x++) row.push([x, y]);
+    out.push(row);
+  }
+  return out;
+}
+function bookSelPaint(){
+  if(typeof document.querySelectorAll==='function'){
+    document.querySelectorAll('#bookScroll .bksel, #bookScroll .bkrange').forEach(el=>{ if(el.classList){ el.classList.remove('bksel'); el.classList.remove('bkrange'); } });
+  }
+  const sel = bookSelXY(); if(!sel) return;
+  const r = bookRange();
+  if(r.length>1 || (r[0] && r[0].length>1)) r.forEach(row=>row.forEach(([x, y])=>{ const el = document.getElementById(bookCellId(x, y)); if(el && el.classList) el.classList.add('bkrange'); }));
+  const el = document.getElementById(bookCellId(sel.x, sel.y)); if(el && el.classList) el.classList.add('bksel');
+}
+function bookFocusGrid(){ const sc = document.getElementById('bookScroll'); if(sc && sc.focus) sc.focus({preventScroll:true}); }
+function bookCellDown(ev, date, colId, row){
+  if(_book.edit){
+    const E = _book.edit;
+    if(E.date===date && E.col===colId && E.row===row) return;
+    if(!bookEditCommit()){ if(ev && ev.preventDefault) ev.preventDefault(); return; }
+  }
+  _book.sel = {date, col:colId, row};
+  if(!(ev && ev.shiftKey) || !_book.anchor) _book.anchor = Object.assign({}, _book.sel);
+  const p = bookSelXY(); if(p && !bookIsDayRow(row)) _book.selX = p.x;
+  bookSelPaint();
+  if(ev && ev.preventDefault) ev.preventDefault();   // keep focus on the grid, not a text selection
+  bookFocusGrid();
+}
+function bookCellDbl(date, colId, row){
+  _book.sel = {date, col:colId, row}; _book.anchor = Object.assign({}, _book.sel);
+  bookEditStart(null);
+}
+function bookDialogOpen(){
+  return ['smsDlg','staffDlg','timeDlg','rotaCellDlg','rotaPickDlg'].some(id=>{ const el = document.getElementById(id); return !!(el && el.open); });
+}
+function bookTyping(t){ return !!(t && typeof t.matches==='function' && t.matches('input,select,textarea')); }
+function bookKeydown(e){
+  if(currentView!=='rotabook' || _book.edit || !_book.sel) return;
+  if(bookTyping(e.target) || bookDialogOpen()) return;   // the filters, the swap boxes, a dialog
+  const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+  if(ctrl && (k==='z' || k==='Z')){ e.preventDefault(); bookUndo(); return; }
+  if(ctrl || e.altKey) return;   // copy and paste arrive as their own events
+  if(k==='ArrowUp' || k==='ArrowDown' || k==='ArrowLeft' || k==='ArrowRight'){
+    e.preventDefault(); bookMove(k==='ArrowLeft' ? -1 : k==='ArrowRight' ? 1 : 0, k==='ArrowUp' ? -1 : k==='ArrowDown' ? 1 : 0, e.shiftKey); return; }
+  if(k==='Tab'){ e.preventDefault(); bookMove(e.shiftKey ? -1 : 1, 0, false); return; }
+  if(k==='Enter'){ e.preventDefault(); bookMove(0, e.shiftKey ? -1 : 1, false); return; }
+  if(k==='F2'){ e.preventDefault(); bookEditStart(null); return; }
+  if(k==='Delete' || k==='Backspace'){ e.preventDefault(); bookClearSel(); return; }
+  if(k==='Escape'){ _book.anchor = Object.assign({}, _book.sel); bookSelPaint(); return; }
+  if(k && k.length===1){ e.preventDefault(); bookEditStart(k); }
+}
+function bookClearSel(){
+  const L = _bookLayout, list = [], seen = new Set();
+  bookRange().forEach(row=>row.forEach(([x, y])=>{
+    const c = L.cols[x], rk = BOOK_ROWS[y].k, key = bookIsDayRow(rk) ? c.date+'|'+rk : c.date+'|'+c.id+'|'+rk;
+    if(seen.has(key)) return; seen.add(key);
+    list.push({date:c.date, col:c.id, row:rk, text:''});
+  }));
+  const r = bookSetCells(list);
+  if(r.changed>1) toast(r.changed+' cells cleared — Ctrl+Z puts them back');
+}
+
+/* ---- the editor box and name suggestions ---- */
+function bookEditStart(ch){
+  const s = _book.sel; if(!s) return;
+  const dayRow = bookIsDayRow(s.row), c = dayRow ? null : bookColFind(s.date, s.col);
+  if(!dayRow && !c) return;
+  if(!bookCellEditable(c, s.row)){ toast('People with no list have no GA / LA, notes or start time. Give them a theatre first.'); return; }
+  if(!bookEditable(s.date)) return;
+  const before = bookCellText(bookDay(s.date), c, s.row);
+  _book.edit = {date:s.date, col:s.col, row:s.row, before, text: ch!=null ? ch : before, caret:null, sug:[], hi:-1};
+  bookPaintEditor();
+  if(ch!=null) bookSuggestUpdate();
+}
+// The box lives INSIDE the cell (which is position:relative), so it follows the cell whatever
+// the table's layout does (fonts arriving, columns resizing, scrolling).
+function bookPaintEditor(){
+  let ed = document.getElementById('bookEd'), sg = document.getElementById('bookSug');
+  const E = _book.edit, cell = E ? bookCellEl({date:E.date, col:E.col, row:E.row}) : null;
+  if(!E || !cell){ if(ed && ed.remove) ed.remove(); if(sg && sg.remove) sg.remove(); return; }
+  if(ed && ed.parentNode && ed.parentNode!==cell){ if(ed.remove) ed.remove(); if(sg && sg.remove) sg.remove(); ed = null; sg = null; }
+  if(!ed || !sg){
+    if(cell.insertAdjacentHTML) cell.insertAdjacentHTML('beforeend', '<input id="bookEd" class="bked" autocomplete="off" spellcheck="false" aria-label="Cell" oninput="bookEdInput(this)" onkeydown="bookEdKey(event)" onblur="bookEdBlur()" onmousedown="event.stopPropagation()" ondblclick="event.stopPropagation()"><div id="bookSug" class="bksug"></div>');
+    ed = document.getElementById('bookEd'); sg = document.getElementById('bookSug');
+  }
+  if(!ed) return;
+  if(cell.offsetWidth) ed.style.width = Math.max(cell.offsetWidth, 180)+'px';
+  if(cell.offsetHeight) ed.style.height = Math.max(cell.offsetHeight, 26)+'px';
+  if(ed.value!==E.text) ed.value = E.text;
+  if(document.activeElement!==ed && ed.focus) ed.focus({preventScroll:true});
+  if(ed.setSelectionRange){ const at = E.caret==null ? E.text.length : E.caret; try{ ed.setSelectionRange(at, at); }catch(err){} }
+  bookSuggestPaint();
+}
+function bookEdInput(el){
+  const E = _book.edit; if(!E) return;
+  E.text = el.value; E.caret = el.selectionStart==null ? null : el.selectionStart;
+  bookSuggestUpdate();
+}
+function bookSegment(text){ const m = /[\/,&+;|]([^\/,&+;|]*)$/.exec(String(text||'')); return m ? m[1] : String(text||''); }
+function bookSuggest(row, seg, taken){
+  const R = BOOK_ROW[row], q = String(seg||'').trim().toLowerCase();
+  if(!R || !q) return [];
+  let pool;
+  if(row==='tags') pool = rotaTagOptions();
+  else if(!R.role) return [];
+  else if(R.role==='surgeon') pool = (state.surgeons||[]).map(s=>s.name);
+  else if(R.role==='anaesthetist') pool = rotaNamesList('anaesthetist');
+  else {
+    const RR = ROTA_ROLE[R.role], act = (state.staff||[]).filter(s=>s.active);
+    pool = act.filter(s=>s.roles.some(r=>(RR.staff||[]).includes(r))).map(s=>s.name)   // who works as this first
+      .concat(act.map(s=>s.name)).concat(rotaNamesList(R.role));
+  }
+  const tk = new Set((taken||[]).map(n=>n.toLowerCase()));
+  const uniq = [...new Set(pool.map(n=>String(n||'').trim()).filter(Boolean))].filter(n=>!tk.has(n.toLowerCase()));
+  const starts = uniq.filter(n=>n.toLowerCase().startsWith(q));
+  const words = uniq.filter(n=>!n.toLowerCase().startsWith(q) && n.toLowerCase().split(/[\s.\-']+/).some(w=>w.startsWith(q)));
+  return starts.concat(words).slice(0, 8);
+}
+function bookSuggestUpdate(){
+  const E = _book.edit; if(!E) return;
+  const seg = bookSegment(E.text).trim();
+  const taken = E.row==='tags' ? [] : bookNames(E.text).filter(n=>n.toLowerCase()!==seg.toLowerCase());
+  E.sug = seg ? bookSuggest(E.row, seg, taken) : [];
+  if(E.sug.length===1 && E.sug[0].toLowerCase()===seg.toLowerCase()) E.sug = [];   // already typed in full
+  E.hi = E.sug.length && seg.length>=2 ? 0 : -1;
+  bookSuggestPaint();
+}
+function bookSuggestPaint(){
+  const sg = document.getElementById('bookSug'), ed = document.getElementById('bookEd'), E = _book.edit;
+  if(!sg) return;
+  if(!E || !E.sug.length){ sg.style.display = 'none'; sg.innerHTML = ''; return; }
+  sg.innerHTML = E.sug.map((n, i)=>`<div class="${i===E.hi?'hi':''}" onmousedown="event.preventDefault();bookPickSug(${i})">${rotaEsc(n)}</div>`).join('')
+    + '<p>Enter takes the highlighted name · Esc keeps what you typed</p>';
+  sg.style.display = 'block';
+}
+function bookAcceptSug(){
+  const E = _book.edit; if(!E || E.hi<0 || !E.sug[E.hi]) return false;
+  const seg = bookSegment(E.text), head = E.text.slice(0, E.text.length - seg.length);
+  E.text = (head ? head.replace(/\s*$/, ' ') : '') + E.sug[E.hi];
+  E.caret = null; E.sug = []; E.hi = -1;
+  const ed = document.getElementById('bookEd'); if(ed) ed.value = E.text;
+  return true;
+}
+function bookPickSug(i){
+  const E = _book.edit; if(!E) return;
+  E.hi = i; bookAcceptSug(); bookPaintEditor();
+}
+function bookEdKey(e){
+  const E = _book.edit; if(!E) return;
+  const k = e.key;
+  if(k==='ArrowDown' && E.sug.length){ e.preventDefault(); E.hi = Math.min(E.sug.length-1, E.hi+1); bookSuggestPaint(); return; }
+  if(k==='ArrowUp' && E.sug.length){ e.preventDefault(); E.hi = Math.max(-1, E.hi-1); bookSuggestPaint(); return; }
+  if(k==='Escape'){
+    e.preventDefault();
+    if(E.sug.length){ E.sug = []; E.hi = -1; bookSuggestPaint(); return; }
+    bookEditCancel(); return;
+  }
+  if(k==='/' && E.hi>=0 && E.row!=='tags'){
+    e.preventDefault(); bookAcceptSug();
+    E.text = E.text.replace(/\s*$/, '')+' / '; E.caret = null;
+    bookPaintEditor(); return;
+  }
+  if(k==='Enter' || k==='Tab'){
+    e.preventDefault();
+    bookAcceptSug();
+    const ed = document.getElementById('bookEd'); if(ed) E.text = ed.value;
+    if(bookEditCommit()) bookMove(k==='Tab' ? (e.shiftKey ? -1 : 1) : 0, k==='Enter' ? (e.shiftKey ? -1 : 1) : 0, false);
+  }
+}
+function bookEdBlur(){
+  if(window._bookPainting || !_book.edit) return;
+  setTimeout(()=>{ if(_book.edit && document.activeElement!==document.getElementById('bookEd')) bookEditCommit(); }, 0);
+}
+function bookEditCancel(){ _book.edit = null; bookPaintEditor(); bookFocusGrid(); }
+// Save what was typed. false = it can't be saved as it is (the box stays open).
+function bookEditCommit(){
+  const E = _book.edit; if(!E) return true;
+  const ed = document.getElementById('bookEd'); const text = ed ? ed.value : E.text;
+  if(E.row==='tags'){
+    const p = bookParseTags(text);
+    if(p.bad.length){ toast('Not an option for GA / LA: '+p.bad.join(', ')+'. The options are '+rotaTagOptions().join(', ')+' (add more in Allocation).'); return false; }
+  }
+  if(E.row==='start' && bookParseTime(text)===null){ toast('Type a time like 07:30, 730, 8 or 1pm'); return false; }
+  _book.edit = null; bookPaintEditor();
+  const r = bookSetCells([{date:E.date, col:E.col, row:E.row, text}]);
+  if(r.last && r.last.col!==E.col) _book.sel = {date:E.date, col:r.last.col, row:E.row};   // a new list's column
+  bookFocusGrid();
+  return true;
+}
+
+/* ---- copy and paste (also blocks, e.g. from Excel) ---- */
+function bookTsvCell(t){ t = String(t==null ? '' : t); return /[\t\n"]/.test(t) ? '"'+t.replace(/"/g, '""')+'"' : t; }
+function bookParseTsv(text){
+  const rows = [[]]; let cell = '', i = 0, q = false;
+  text = String(text||'').replace(/\r\n?/g, '\n');
+  while(i<text.length){
+    const ch = text[i];
+    if(q){ if(ch==='"' && text[i+1]==='"'){ cell += '"'; i += 2; continue; } if(ch==='"'){ q = false; i++; continue; } cell += ch; i++; continue; }
+    if(ch==='"' && cell===''){ q = true; i++; continue; }
+    if(ch==='\t'){ rows[rows.length-1].push(cell); cell = ''; i++; continue; }
+    if(ch==='\n'){ rows[rows.length-1].push(cell); rows.push([]); cell = ''; i++; continue; }
+    cell += ch; i++;
+  }
+  rows[rows.length-1].push(cell);
+  while(rows.length && rows[rows.length-1].length===1 && rows[rows.length-1][0]==='') rows.pop();
+  return rows.map(r=>r.map(c=>c.replace(/\n+/g, ' / ')));
+}
+function bookCopy(e){
+  if(currentView!=='rotabook' || _book.edit || !_book.sel || bookTyping(e.target)) return;
+  const L = _bookLayout; if(!L) return;
+  const tsv = bookRange().map(row=>row.map(([x, y])=>bookTsvCell(bookCellText(bookDay(L.cols[x].date), L.cols[x], BOOK_ROWS[y].k))).join('\t')).join('\n');
+  if(e.clipboardData){ e.clipboardData.setData('text/plain', tsv); e.preventDefault(); }
+  toast('Copied');
+}
+function bookPaste(e){
+  if(currentView!=='rotabook' || _book.edit || !_book.sel || bookTyping(e.target)) return;
+  const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+  if(!text) return;
+  e.preventDefault();
+  bookPasteText(text);
+}
+function bookPasteText(text){
+  const L = _bookLayout, p = bookSelXY(); if(!L || !p) return;
+  const grid = bookParseTsv(text), list = [], seen = new Set(), bad = [];
+  grid.forEach((cells, i)=>{
+    const y = p.y+i; if(y>=BOOK_ROWS.length) return;
+    const rk = BOOK_ROWS[y].k;
+    cells.forEach((val, j)=>{
+      const x = p.x+j; if(x>=L.cols.length) return;
+      const c = L.cols[x], key = bookIsDayRow(rk) ? c.date+'|'+rk : c.date+'|'+c.id+'|'+rk;
+      if(seen.has(key)) return; seen.add(key);
+      if(rk==='tags' && bookParseTags(val).bad.length){ bad.push(val); return; }
+      if(rk==='start' && bookParseTime(val)===null){ bad.push(val); return; }
+      list.push({date:c.date, col:c.id, row:rk, text:val});
+    });
+  });
+  const r = bookSetCells(list);
+  toast((r.changed ? r.changed+' cell'+(r.changed===1?'':'s')+' pasted' : 'Nothing changed')+(bad.length ? ' — not pasted (not a GA / LA option or a time): '+bad.slice(0,4).join(', ') : ''));
+}
+
+/* ---- the column tools: theatre, add, remove ---- */
+function bookTheatre(date, colId, value){
+  const c = bookColFind(date, colId);
+  if(!c || c.empty || !bookEditable(date)){ bookPaint(); return; }
+  const day = bookDay(date), to = value==='none' ? 0 : +String(value).slice(1);
+  const who = n=>rotaListSurgeons(day, n).join(' / ') || 'another list';
+  let op;
+  if(c.room){
+    if(to===c.room) return;
+    if(!to) op = {kind:'op', op:'unplace', from:c.room, newList: rotaNewListId()};
+    else {
+      if(rotaRoomUsed(day, to) && !confirm(ROTA_ROOM_NAME[to]+' already has '+who(to)+' on '+bookShort(date)+'.\n\nSwap the two lists\' theatres?')){ bookPaint(); return; }
+      op = {kind:'op', op:'move', from:c.room, room:to};
+    }
+  } else {
+    if(!to) return;
+    if(rotaRoomUsed(day, to) && !confirm(ROTA_ROOM_NAME[to]+' already has '+who(to)+' on '+bookShort(date)+'.\n\nSwap them? That list goes back to "no theatre" with its team, and this one goes in '+ROTA_ROOM_NAME[to]+'.')){ bookPaint(); return; }
+    op = {kind:'op', op:'place', list:c.list||null, room:to, newList: rotaNewListId()};
+  }
+  const row = _book.sel ? _book.sel.row : 'surgeon';
+  bookChange(date, [op]);
+  _book.sel = {date, col: to ? 'r'+to : 'L-'+op.newList, row};
+  _book.anchor = Object.assign({}, _book.sel);
+  bookSelPaint();
+}
+function bookAddList(date){
+  if(!bookEditable(date)) return;
+  if((bookDay(date).lists||[]).length>=8){ toast('8 lists at most on one day'); return; }
+  const id = rotaNewListId();
+  bookChange(date, [{kind:'op', op:'addlist', list:id}]);
+  _book.sel = {date, col:'L-'+id, row:'surgeon'}; _book.anchor = Object.assign({}, _book.sel);
+  bookSelPaint(); bookFocusGrid();
+}
+function bookRemoveCol(date, colId){
+  const c = bookColFind(date, colId); if(!c || c.empty) return;
+  if(!bookEditable(date)) return;
+  const day = bookDay(date);
+  const n = ROTA_TEAM_ROLES.reduce((s, r)=>s+bookColPeople(day, c, r).length, 0);
+  const sur = bookColSurgeons(day, c).join(' / ');
+  const what = c.loose ? 'the '+n+' '+(n===1?'person':'people')+' with no list' : (sur ? sur+'\'s list' : 'this list')+(n ? ' and its '+n+' '+(n===1?'person':'people') : '');
+  if(!confirm('Remove '+what+' from '+bookShort(date)+'?')) return;
+  bookChange(date, [{kind:'op', op:'remove', room:c.room||null, list:c.list||null}]);
+}
+
+/* ---- months ---- */
+function bookMonthName(k, opt){ return new Date(k+'-01T12:00').toLocaleDateString('en-GB', opt||{month:'long', year:'numeric'}); }
+function bookGapMode(date){
+  const st = rotaMonthStatus(date);
+  if(st==='open') return 'on';
+  if(st==='closed') return 'grey';
+  return rotaGapsShown(date) ? 'on' : 'off';   // not open: only the next two weeks
+}
+// the roles a column still needs (the same rules as rotaGaps; cover notes silence them)
+function bookNeeds(day, c){
+  const need = new Set();
+  if(!day || !c || c.empty || c.loose) return need;
+  if(c.room){ rotaOpenGaps(day).forEach(g=>{ if(g.room===c.room && g.role) need.add(g.role); }); return need; }
+  const L = rotaList(day, c.list); if(!L) return need;
+  const ppl = rotaListPeople(day, L.id).filter(p=>String(p.name||'').trim());
+  const has = role=>ppl.some(p=>p.role===role), la = rotaLaOnly(L);
+  if(!has('surgeon')) need.add('surgeon');
+  if(!la && !L.laNoAnaes && !has('anaesthetist')) need.add('anaesthetist');
+  if(!la && !has('sfa')) need.add('sfa');
+  if(!has('scrub')) need.add('scrub');
+  if(!la && !has('odp')) need.add('odp');
+  if(!has('theatre_hca')) need.add('theatre_hca');
+  if(!has('recovery')) need.add('recovery');
+  return need;
+}
+function bookCoverNeeds(day, cols){
+  const need = new Set();
+  if(!cols.some(c=>!c.empty)) return need;
+  ['ward_hca.day','ward_nurse.day','rmo.day'].forEach(k=>{
+    const [role, shift] = k.split('.');
+    if(!(day.people||[]).some(p=>p.role===role && p.shift===shift && String(p.name||'').trim()) && !(day.acks && day.acks[k])) need.add(k);
+  });
+  return need;
+}
+function bookMonthCount(k){
+  const y = +k.slice(0,4), m = +k.slice(5,7), n = new Date(y, m, 0).getDate();
+  let lists = 0, gaps = 0, days = 0;
+  for(let i=1;i<=n;i++){
+    const date = k+'-'+String(i).padStart(2,'0'), day = bookDay(date), cols = bookDayCols(date);
+    lists += cols.filter(c=>!c.loose).length;
+    let g = bookCoverNeeds(day, cols).size;
+    cols.forEach(c=>{ g += bookNeeds(day, c).size; });
+    if(g){ gaps += g; days++; }
+  }
+  return {lists, gaps, days};
+}
+function bookMonthsHtml(){
+  const can = isSuperadmin('rota.manage');
+  return [...new Set(bookSpanDates().map(rotaMonthKey))].map(k=>{
+    const st = rotaMonthStatus(k+'-01'), row = (state.rotaMonths||[]).find(m=>m && m.month===k), c = bookMonthCount(k);
+    const short = bookMonthName(k, {month:'long'});
+    let txt;
+    if(st==='not_open') txt = c.lists+' list'+(c.lists===1?'':'s')+' booked. Gaps aren\'t marked until the month is opened for staffing.';
+    else if(st==='open') txt = c.gaps ? c.gaps+' gap'+(c.gaps===1?'':'s')+' on '+c.days+' day'+(c.days===1?'':'s') : (c.lists ? 'Every list is covered ✓' : 'No lists yet');
+    else txt = 'Gaps are greyed out here'+(c.gaps ? ' ('+c.gaps+' left)' : '')+'. Allocation still shows them.';
+    const by = row && row.by ? ' · '+rotaEsc(row.by)+(row.at ? ', '+new Date(row.at).toLocaleDateString('en-GB') : '') : '';
+    const btn = !can ? '' : st==='not_open' ? `<button class="btn primary" onclick="bookMonthSet('${k}','open')">Open ${short} for staffing</button>`
+      : st==='open' ? `<button class="btn" onclick="bookMonthSet('${k}','closed')">Close ${short}</button>`
+      : `<button class="btn" onclick="bookMonthSet('${k}','open')">Reopen ${short}</button>`;
+    return `<div class="bkmonth bkm-${st}"><strong>${bookMonthName(k)}</strong><span class="bkmst">${ROTA_MONTH_LABEL[st]}</span><span class="rgmuted">${txt}${by}</span><span style="margin-left:auto">${btn}</span></div>`;
+  }).join('');
+}
+async function bookMonthSet(k, status){
+  if(!isSuperadmin('rota.manage')){ toast('You can view the rota but not change it'); return; }
+  const name = bookMonthName(k), cur = rotaMonthStatus(k+'-01');
+  if(status==='closed' && !confirm('Close '+name+'?\n\nIts gaps are greyed out here in Bookings. Allocation and the Rota grid still show them. You can reopen it at any time.')) return;
+  if(status==='open' && cur==='not_open' && !confirm('Open '+name+' for staffing?\n\nEvery list that month will show the staff it still needs, here and in Allocation.')) return;
+  try{
+    if(LIVE) state.rotaMonths = await api({action:'rotaMonthSet', month:k, status});
+    else {
+      state.rotaMonths = (state.rotaMonths||[]).filter(m=>m.month!==k);
+      if(status!=='not_open') state.rotaMonths.push({month:k, status, by:myName||'', at:new Date().toISOString()});
+    }
+    toast(name+(status==='open' ? ' is open for staffing' : status==='closed' ? ' is closed' : ' is not open'));
+  }catch(err){ toast('Not changed — '+err.message); }
+  if(typeof updateRotaBadge==='function') updateRotaBadge();
+  bookPaint();
+}
+
+/* ---- the swap tool: one name for another on every list in a period ---- */
+function bookSwapOpen(){
+  const t = rotaTodayIso();
+  _book.swap = _book.swap ? null : {role:'surgeon', from:'', to:'', a:t, b:rotaISO(new Date(new Date(t+'T12:00').getTime()+364*864e5))};
+  render();
+}
+function bookSwapMatches(){
+  const s = _book.swap; if(!s || !String(s.from||'').trim() || !s.a || !s.b) return [];
+  const low = s.from.trim().toLowerCase();
+  const dates = [...new Set((state.rota||[]).map(r=>r.date).concat(Object.keys(_bookWork)))].filter(d=>d>=s.a && d<=s.b).sort();
+  return dates.map(date=>{ const n = (bookDay(date).people||[]).filter(p=>p.role===s.role && p.name.trim().toLowerCase()===low).length; return n ? {date, n} : null; }).filter(Boolean);
+}
+function bookSwapSet(k, v){ if(!_book.swap) return; _book.swap[k] = v; if(k==='role'){ render(); return; } const el = document.getElementById('bookSwapPrev'); if(el) el.innerHTML = bookSwapPreview(); }
+function bookSwapPreview(){
+  const s = _book.swap, m = bookSwapMatches();
+  if(!String(s.from||'').trim()) return '<span class="rgmuted">Type the name to replace.</span>';
+  if(!m.length) return '<span class="rgmuted">'+rotaEsc(s.from)+' is not on the rota as '+rotaEsc(ROTA_ROLE[s.role].label.toLowerCase())+' in this period.</span>';
+  return `<span><strong>${m.length} day${m.length===1?'':'s'}</strong>: ${m.slice(0,6).map(x=>bookShort(x.date)).join(', ')}${m.length>6?' …':''}</span>`;
+}
+function bookSwapGo(){
+  const s = _book.swap; if(!s) return;
+  const to = String(s.to||'').trim().replace(/\s+/g, ' ');
+  if(!to){ toast('Type the new name'); return; }
+  if(to.toLowerCase()===String(s.from||'').trim().toLowerCase()){ toast('That is the same name'); return; }
+  const m = bookSwapMatches(); if(!m.length){ toast('Nothing to swap in this period'); return; }
+  if(!confirm('Put '+to+' in place of '+s.from.trim()+' ('+ROTA_ROLE[s.role].label.toLowerCase()+') on '+m.length+' day'+(m.length===1?'':'s')+'?\n\nEveryone else on those lists stays as they are.')) return;
+  let done = 0, skipped = 0;
+  m.forEach(x=>{
+    if(!bookEditable(x.date, true)){
+      if(isSuperadmin('rota.manage') && !_rotaDrafts[x.date] && window._rotaSaving!==x.date && rotaIsLocked(x.date, rotaDayObj(x.date))) _rotaUnlockedDays[x.date] = true;
+      else { skipped++; return; }
+    }
+    bookChange(x.date, [{kind:'op', op:'rename', role:s.role, from:s.from.trim(), to}]); done++;
+  });
+  toast(to+' is now on '+done+' day'+(done===1?'':'s')+(skipped ? ' — '+skipped+' skipped (unsaved changes in Allocation)' : ''));
+  _book.swap.from = to; _book.swap.to = '';
+  render();
+}
+function bookSwapHtml(){
+  const s = _book.swap; if(!s) return '';
+  const roles = ['surgeon','anaesthetist'].concat(ROTA_TEAM_ROLES.filter(r=>r!=='surgeon' && r!=='anaesthetist')).concat(ROTA_COVER_ROLES);
+  const fromNames = [...new Set((state.rota||[]).filter(r=>r.date>=s.a && r.date<=s.b).flatMap(r=>(r.people||[]).filter(p=>p.role===s.role).map(p=>p.name.trim())))].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const toNames = s.role==='surgeon' ? (state.surgeons||[]).map(x=>x.name) : s.role==='anaesthetist' ? rotaNamesList('anaesthetist') : (state.staff||[]).filter(x=>x.active).map(x=>x.name);
+  const inp = 'padding:8px 10px;border:1px solid var(--line);border-radius:8px';
+  return `<div class="gaspanel" style="margin:8px 0">
+    <strong>⇄ Swap a name</strong> <span class="rgmuted">— e.g. a company changed the surgeon: only that name changes, the rest of each list stays.</span>
+    <datalist id="bookSwapFrom">${fromNames.map(n=>`<option value="${rotaEsc(n)}">`).join('')}</datalist>
+    <datalist id="bookSwapTo">${[...new Set(toNames)].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${rotaEsc(n)}">`).join('')}</datalist>
+    <div class="toolrow" style="margin-top:8px;align-items:center">
+      <select style="${inp}" onchange="bookSwapSet('role',this.value)">${roles.map(r=>`<option value="${r}" ${r===s.role?'selected':''}>${rotaEsc(ROTA_ROLE[r].label)}</option>`).join('')}</select>
+      <input style="${inp};min-width:170px" list="bookSwapFrom" placeholder="Replace…" value="${rotaEsc(s.from)}" oninput="bookSwapSet('from',this.value)">
+      <span>with</span>
+      <input style="${inp};min-width:170px" list="bookSwapTo" placeholder="New name…" value="${rotaEsc(s.to)}" oninput="bookSwapSet('to',this.value)">
+      <label class="rgmuted">from <input type="date" style="${inp}" value="${rotaEsc(s.a)}" onchange="bookSwapSet('a',this.value)"></label>
+      <label class="rgmuted">to <input type="date" style="${inp}" value="${rotaEsc(s.b)}" onchange="bookSwapSet('b',this.value)"></label>
+      <button class="btn primary" onclick="bookSwapGo()">Swap</button>
+    </div>
+    <div id="bookSwapPrev" style="margin-top:6px">${bookSwapPreview()}</div></div>`;
+}
+
+/* ---- drawing ---- */
+function bookCellHtml(day, c, R, x, y, mode, need, span){
+  const row = R.k, dayRow = bookIsDayRow(row), ed = bookCellEditable(c, row) && isSuperadmin('rota.manage');
+  let inner = '', empty = false;
+  if(R.role){
+    const ppl = R.shift ? (day.people||[]).filter(p=>p.role===R.role && p.shift===R.shift && String(p.name||'').trim()) : bookColPeople(day, c, R.role);
+    empty = !ppl.length;
+    inner = ppl.map(p=>{
+      const unknown = ROTA_ROLE[p.role].staff ? !staffByName(p.name) : (p.role==='surgeon' ? !(state.surgeons||[]).some(s=>s.name.toLowerCase()===p.name.trim().toLowerCase()) : false);
+      const rr = c && c.room ? rotaPersonRooms(day, p) : [];
+      const bits = [p.lead ? 'Lead' : '', rr.length>1 ? rotaRoomsShort(rr) : '', rotaPersonOwnTime(p) ? '🕐'+p.time : ''].filter(Boolean);
+      const tip = (p.star ? 'Provisional · ' : '')+(unknown ? (p.role==='surgeon' ? 'Not in the surgeon list' : 'Not in the staff database') : '');
+      return `<span class="bkn${unknown?' bkunk':''}${p.star?' bkprov':''}"${tip?` title="${rotaEsc(tip)}"`:''}>${p.star?'★':''}${rotaEsc(p.name)}${bits.length?` <small>${rotaEsc(bits.join(' · '))}</small>`:''}</span>`;
+    }).join('<span class="bksep">/</span>');
+  } else {
+    const t = bookCellText(day, c, row);
+    empty = !t;
+    inner = t ? rotaEsc(t) : '';
+  }
+  if(empty && need) inner = `<span class="bkneedtxt">${mode==='grey' ? 'not filled' : 'needed'}</span>`;
+  const cls = ['bkc', c && c.first && !dayRow ? 'bkfirst' : '', dayRow ? 'bkfirst' : '', empty && need ? (mode==='grey' ? 'bkneedoff' : 'bkneed') : '', !ed ? 'bkro' : '', c && c.empty ? 'bkempty' : '', !bookCellEditable(c, row) ? 'bkoff' : ''].filter(Boolean).join(' ');
+  const date = c.date, colId = c.id;
+  return `<td id="bk_${x}_${y}" class="${cls}"${span>1?` colspan="${span}"`:''} onmousedown="bookCellDown(event,'${date}','${colId}','${row}')" ondblclick="bookCellDbl('${date}','${colId}','${row}')">${inner}</td>`;
+}
+function bookColHead(c, day){
+  const can = isSuperadmin('rota.manage');
+  if(c.empty) return can ? `<button class="bkmini" onclick="bookAddList('${c.date}')" title="Book a list on this day">＋ List</button>` : '<span class="rgmuted">No list</span>';
+  const t = bookColTarget(day, c), colour = t && t.colour ? `style="border-top:4px solid ${rotaEsc(t.colour)}"` : '';
+  const val = c.room ? 'r'+c.room : 'none';
+  const opts = [['none', c.loose ? 'No list' : 'No theatre'], ['r1','Theatre 1'], ['r2','Theatre 2'], ['r3','Minor op']];
+  return `<div class="bkcolhd" ${colour}><select class="bkth${c.room?' on':''}" ${can?'':'disabled'} title="Which theatre this list is in" onchange="bookTheatre('${c.date}','${c.id}',this.value)">
+      ${opts.map(([v, l])=>`<option value="${v}" ${v===val?'selected':''}>${l}</option>`).join('')}</select>
+    ${can?`<button class="bkmini" title="Remove this list from the day" onclick="bookRemoveCol('${c.date}','${c.id}')">✕</button>`:''}</div>`;
+}
+function bookGridHtml(){
+  const dates = bookDates(), cols = bookCols(dates);
+  const L = _bookLayout = {cols, dayFirst:{}, dayLast:{}};
+  cols.forEach((c, i)=>{ if(!(c.date in L.dayFirst)) L.dayFirst[c.date] = i; L.dayLast[c.date] = i; });
+  if(!cols.length) return `<div id="bookScroll" class="bkwrap" tabindex="0"><div class="sub" style="padding:14px">${_book.surgeon ? 'No lists for '+rotaEsc(_book.surgeon)+' in this period.' : 'No days in this period.'}</div></div>`;
+  const today = rotaTodayIso(), can = isSuperadmin('rota.manage');
+  const groups = [];
+  cols.forEach((c, i)=>{ if(c.first || !groups.length || groups[groups.length-1].date!==c.date) groups.push({date:c.date, x:i, cols:[c]}); else groups[groups.length-1].cols.push(c); });
+  let h1 = '<th class="bkrole bkcorner" rowspan="2">Role</th>', h2 = '';
+  const info = {};
+  groups.forEach(g=>{
+    const day = bookDay(g.date), q = _bookQ[g.date], mode = bookGapMode(g.date), d = new Date(g.date+'T12:00');
+    const needs = g.cols.map(c=>bookNeeds(day, c)), cover = bookCoverNeeds(day, g.cols);
+    info[g.date] = {day, mode, needs, cover};
+    const n = needs.reduce((s, x)=>s+x.size, 0) + cover.size;
+    const st = rotaMonthStatus(g.date);
+    const flag = (q && (q.running || q.pending.length)) ? '<span title="Saving…">⏳</span>' : (q && q.failed ? '<span title="The last change was not saved" style="color:var(--red)">⚠</span>' : '');
+    const lock = !_bookWork[g.date] && rotaIsLocked(g.date, rotaDayObj(g.date)) ? '<span title="Fully covered — locked">🔒</span>' : '';
+    const draft = _rotaDrafts[g.date] ? '<span class="rgbadge warn" title="Unsaved changes in Allocation">unsaved</span>' : '';
+    const gapB = n && mode!=='off' ? `<span class="rgbadge ${mode==='on'?'bad':''}" title="${mode==='on'?'Gaps':'Gaps (month closed)'}">${n}</span>` : '';
+    h1 += `<th class="bkday bkm-${st}${g.date===today?' bktoday':''}" colspan="${g.cols.length}"><div class="bkdayline">
+      <b>${d.toLocaleDateString('en-GB', {weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB', {month:'short'})}</b>
+      <span class="bkdaytools">${flag}${lock}${draft}${gapB}${can && !g.cols[0].empty ? `<button class="bkmini" title="Book another list on this day" onclick="bookAddList('${g.date}')">＋</button>` : ''}<button class="bkmini" title="Open this day in Allocation" onclick="rotaGoAlloc('${g.date}')">↗</button></span></div></th>`;
+    g.cols.forEach(c=>{ h2 += `<th class="bkcolh${c.first?' bkfirst':''}">${bookColHead(c, day)}</th>`; });
+  });
+  const body = BOOK_ROWS.map((R, y)=>{
+    let tr = `<tr class="${bookIsDayRow(R.k) ? 'bkdayrow' : ''}${R.k==='surgeon' ? ' bksurg' : ''}"><th class="bkrole">${rotaEsc(bookRowLabel(R))}</th>`;
+    if(bookIsDayRow(R.k)){
+      groups.forEach(g=>{ const I = info[g.date], need = I.mode!=='off' && I.cover.has(R.k);
+        tr += bookCellHtml(I.day, g.cols[0], R, g.x, y, I.mode, need, g.cols.length); });
+    } else {
+      groups.forEach(g=>{ const I = info[g.date];
+        g.cols.forEach((c, j)=>{ const need = I.mode!=='off' && !!R.role && I.needs[j].has(R.role);
+          tr += bookCellHtml(I.day, c, R, g.x+j, y, I.mode, need, 1); }); });
+    }
+    return tr+'</tr>';
+  }).join('');
+  window._bookPainting = true;   // the old editor box is about to go: its blur must not save
+  return `<div id="bookScroll" class="bkwrap" tabindex="0" onscroll="bookOnScroll(this)"><table class="bkt"><thead><tr>${h1}</tr><tr>${h2}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function bookOnScroll(el){ _book.scroll = {l:el.scrollLeft, t:el.scrollTop}; }
+function bookAfterRender(){
+  window._bookPainting = false;
+  const sc = document.getElementById('bookScroll'); if(!sc) return;
+  if(_book.scroll){ sc.scrollLeft = _book.scroll.l; sc.scrollTop = _book.scroll.t; }
+  else {
+    const t = typeof sc.querySelector==='function' ? sc.querySelector('.bktoday') : null;
+    if(t && t.offsetLeft!=null) sc.scrollLeft = Math.max(0, t.offsetLeft - 140);
+    _book.scroll = {l:sc.scrollLeft||0, t:sc.scrollTop||0};
+  }
+  if(!_book.sel || !bookSelXY()){ const first = bookSelAt(0, BOOK_ROWS.findIndex(r=>r.k==='surgeon')); if(first){ _book.sel = first; _book.anchor = Object.assign({}, first); } }
+  bookSelPaint();
+  if(_book.edit) bookPaintEditor();
+}
+// Redraw just the grid and the month bar (the filters and swap boxes keep what is being typed).
+function bookPaint(){
+  if(currentView!=='rotabook') return;
+  const g = document.getElementById('bookGrid');
+  if(!g || !document.getElementById('bookScroll')){ render(); return; }
+  const sc = document.getElementById('bookScroll'); if(sc) _book.scroll = {l:sc.scrollLeft||0, t:sc.scrollTop||0};
+  const old = document.getElementById('bookEd'); if(old && _book.edit){ _book.edit.text = old.value; _book.edit.caret = old.selectionStart==null ? null : old.selectionStart; }
+  g.innerHTML = bookGridHtml();
+  const m = document.getElementById('bookMonths'); if(m) m.innerHTML = bookMonthsHtml();
+  bookAfterRender();
+}
+function bookSetView(k, v){
+  if(_book.edit && !bookEditCommit()) return;
+  if(k==='span'){ _book.span = v; _book.off = 0; }
+  else if(k==='step'){ _book.off = v===0 ? 0 : _book.off+v; }
+  else _book[k] = v;
+  _book.scroll = null; _book.sel = null; _book.anchor = null; _book.selX = null;
+  render();
+}
+function rotaBookView(){
+  if(!isSuperadmin('rota.view')) return '<h1>Bookings</h1><div class="sub">Only super admins can see the theatre rota.</div>';
+  const ro = !isSuperadmin('rota.manage');
+  const surgeons = [...new Set((state.surgeons||[]).map(s=>s.name).concat(rotaNamesList('surgeon')).map(n=>String(n||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const sel = 'padding:8px 10px;border:1px solid var(--line);border-radius:8px';
+  return `<h1>Bookings</h1>
+    <div class="sub">One column per theatre list, as in the Excel rota. Click a cell and type: names are suggested as you go, and two names in one cell are separated with “/”. <strong>Enter</strong> or <strong>Tab</strong> saves and moves on, double-click or F2 changes what is there, Delete clears, Ctrl+C / Ctrl+V copy and paste and Ctrl+Z undoes. A list doesn't need a theatre yet: choose one in the box above its column, or later in <a href="#rotaalloc" onclick="navGo('rotaalloc');return false" style="color:var(--pine);font-weight:600">Allocation</a>. Everything is saved straight away, and nobody is texted from here.</div>
+    ${ro?'<div class="note">You can view the rota but not change it.</div>':''}
+    <div class="toolrow" style="align-items:center">
+      <button class="btn" onclick="bookSetView('step',-1)">◀</button>
+      <strong style="min-width:170px;text-align:center">${rotaEsc(bookSpanLabel())}</strong>
+      <button class="btn" onclick="bookSetView('step',1)">▶</button>
+      ${_book.off?`<button class="btn" onclick="bookSetView('step',0)">Today</button>`:''}
+      <span style="display:flex;gap:4px;flex-wrap:wrap">${BOOK_SPANS.map(([k, l])=>`<button class="rtag ${_book.span===k?'on':''}" onclick="bookSetView('span','${k}')">${l}</button>`).join('')}</span>
+      <select style="${sel}" title="Show one weekday only" onchange="bookSetView('wd',this.value)"><option value="">Every day</option>${BOOK_WEEKDAYS.map(([v, l])=>`<option value="${v}" ${String(_book.wd)===v?'selected':''}>${l}</option>`).join('')}</select>
+      <select style="${sel};max-width:220px" title="Show one surgeon's lists only" onchange="bookSetView('surgeon',this.value)"><option value="">Every surgeon</option>${surgeons.map(n=>`<option value="${rotaEsc(n)}" ${_book.surgeon===n?'selected':''}>${rotaEsc(n)}</option>`).join('')}</select>
+      ${ro?'':`<button class="btn" onclick="bookSwapOpen()">⇄ Swap a name</button>`}
+    </div>
+    ${bookSwapHtml()}
+    <div id="bookMonths" class="bkmonths">${bookMonthsHtml()}</div>
+    <div id="bookGrid">${bookGridHtml()}</div>
+    <div class="sub" style="margin-top:8px"><span class="bkn bkunk">dotted</span> = not in the staff database or surgeon list yet · ★ = provisional · ⏳ = saving · 🔒 = fully covered.</div>
+    ${rotaUnlistedNotice()}`;
+}
+if(typeof document!=='undefined' && document && typeof document.addEventListener==='function'){
+  document.addEventListener('keydown', bookKeydown);
+  document.addEventListener('copy', bookCopy);
+  document.addEventListener('paste', bookPaste);
+}
+
+/* =================================================================================
    THE ROTA GRID (view 'rota'): dates across the top, one row per role, like Ruby's sheet.
    Every change saves that day at once (atomic, version-checked rota_save_day_v2).
    ================================================================================= */
@@ -9407,11 +10657,11 @@ function rotaGridLabel(dates){
   return a.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' – '+b.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
 }
 function rotaGridHead(date){
-  const day = rotaDayObj(date), run = rotaRoomsRunning(day), open = rotaOpenGaps(day).length;
+  const day = rotaDayObj(date), run = rotaRoomsRunning(day), open = rotaShownGaps(day).length;
   const d = new Date(date+'T12:00');
   const pills = run.map(n=>{ const r = day.rooms[n];
     return `<span class="rgpill" style="${r.colour?'background:'+rotaEsc(r.colour)+';color:#fff;border-color:'+rotaEsc(r.colour):''}">${ROTA_ROOM_SHORT[n]}${r.startTime?' '+r.startTime:''}</span>`; }).join('');
-  const badges = (open?`<span class="rgbadge bad">${open} gap${open>1?'s':''}</span>`:(run.length?'<span class="rgbadge ok">✓ covered</span>':''))
+  const badges = (open?`<span class="rgbadge bad">${open} gap${open>1?'s':''}</span>`:(run.length && !rotaGapsShown(date)?'<span class="rgbadge" title="Gaps show once the month is opened in Bookings">not open</span>':(run.length?'<span class="rgbadge ok">✓ covered</span>':'')))
     + (_rotaDrafts[date]?'<span class="rgbadge warn" title="Unsaved changes in Allocation">unsaved</span>':'')
     + (rotaIsLocked(date, day)?'<span class="rgbadge" title="Fully covered and locked">🔒</span>':'');
   return `<th class="rghead ${date===rotaISO(new Date(new Date().setHours(12,0,0,0)))?'rgtoday':''}" onclick="rotaDayDlgOpen('${date}')" title="Rooms, start times and notes for this day">
@@ -9420,7 +10670,7 @@ function rotaGridHead(date){
 }
 function rotaGridCell(date, row){
   const day = rotaDayObj(date), run = rotaRoomsRunning(day);
-  const gaps = rotaGaps(day);
+  const gaps = rotaShownAllGaps(day);
   if(row==='tags'){
     return run.map(n=>{ const r = day.rooms[n];
       return `<div class="rgtagline"><b>${ROTA_ROOM_SHORT[n]}</b> ${r.tags.length?r.tags.map(rotaEsc).join(', '):'<span class="rgmuted">—</span>'}</div>`; }).join('');
@@ -9446,7 +10696,7 @@ function rotaGridView(){
     return '<h1>Rota</h1><div class="sub">Only super admins can see the theatre rota.</div>';
   const dates = rotaGridDates();
   let open = 0, unplaced = 0;
-  dates.forEach(d=>{ const day = rotaDayObj(d); open += rotaOpenGaps(day).length; unplaced += rotaUnplaced(day).length; });
+  dates.forEach(d=>{ const day = rotaDayObj(d); open += rotaShownGaps(day).length; if(rotaGapsShown(d)) unplaced += rotaUnplaced(day).length; });
   const spanBtn = (id, lab)=>`<button class="rtag ${_rotaGrid.span===id?'on':''}" onclick="rotaGridSpan('${id}')">${lab}</button>`;
   const head = `<tr><th class="rgrole rgcorner">Role</th>${dates.map(rotaGridHead).join('')}</tr>`;
   const rows = ROTA_GRID_ROWS.map(row=>{
@@ -9587,7 +10837,7 @@ function rotaPeopleBody(date, day, run, row, ctx, focus, dis){
     </div>`; }).join('');
   const roomsForAdd = R.theatre && run.length===1 ? '['+run[0]+']' : '[]';
   const la = row==='anaesthetist' ? run.filter(n=>n!==3).map(n=>`<label class="rcheck"><input type="checkbox" ${dis} ${day.rooms[n].laNoAnaes?'checked':''} onchange="rotaCellDo('la',null,${n})"> ${ROTA_ROOM_NAME[n]}: LA — no anaesthetist needed</label>`).join('') : '';
-  const gaps = rotaGaps(day).filter(g=>g.role===row);
+  const gaps = rotaShownAllGaps(day).filter(g=>g.role===row);
   const unplacedHere = R.theatre ? ppl.filter(p=>!rotaPersonRooms(day, p).length).length : 0;
   return `${!run.length && R.theatre?'<div class="note">No theatre is running this day. Click the date at the top of the column to switch one on — or add names now and give them a theatre later.</div>':''}
     ${la?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px">${la}</div>`:''}
@@ -9616,7 +10866,7 @@ function rotaDayDlgBody(date, day, run, ctx, dis){
         <select ${dis} onchange="rotaCellRoomSet(${n},'colour',this.value)" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px">${LIST_COLOURS.map(([v,nm])=>`<option value="${v}" ${r.colour===v?'selected':''}>${nm}</option>`).join('')}</select>
         <input ${dis} placeholder="Detail — Transform, AM only…" value="${rotaEsc(r.detail)}" onchange="rotaCellRoomSet(${n},'detail',this.value)" style="flex:1;min-width:150px;padding:7px 9px;border:1px solid var(--line);border-radius:8px"></div>`:''}
     </div>`; }).join('');
-  const gaps = rotaGaps(day);
+  const gaps = rotaShownAllGaps(day);
   const advice = rotaScrubAdvice(day);
   return `${rooms}
     <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" ${dis} onclick="rotaCellDo('night')" title="One start time for the night nurse, night HCA and night RMO"
@@ -9890,7 +11140,7 @@ async function rotaDayPDF(date){
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const runT = rotaRoomsRunning(day), nT = runT.length;
   const running = nT>0;
-  const open = rotaOpenGaps(day).length;
+  const open = rotaShownGaps(day).length;
 
   // ---- header bar ----
   doc.setFillColor(23,37,31); doc.rect(0,0,W,19,'F');
@@ -14011,6 +15261,7 @@ function navFirstAllowed(){
 }
 function nav(view){
   if(!viewAllowed(view)) view = navFirstAllowed();
+  if(currentView==='rotabook' && view!=='rotabook'){ try{ if(_book.edit) bookEditCommit(); }catch(e){} }
   currentView=view; window._q=''; window._store=''; window._cat=''; window._supplier='';
   window._llTracker=''; window._llStore=''; window._llCat='';
   navMarkActive(view);   // highlight this page's sidebar link(s), however we got here
@@ -14075,6 +15326,7 @@ function render(){
   else if(v==='users') m.innerHTML = usersView();
   else if(v==='security') m.innerHTML = securityView();
   else if(v==='rota') m.innerHTML = rotaGridView();
+  else if(v==='rotabook'){ m.innerHTML = rotaBookView(); bookAfterRender(); }
   else if(v==='rotaalloc') m.innerHTML = rotaAllocView();
   else if(v==='rotastaff') m.innerHTML = rotaStaffView();
   else m.innerHTML = trackerView(v);
@@ -14113,6 +15365,36 @@ if(LIVE && typeof window.addEventListener==='function' && typeof setInterval==='
 function synthEmail(username){ return String(username||'').trim().toLowerCase() + '@bollin.local'; }
 // All rows of a set-returning RPC. Supabase returns at most 1000 rows per request, so this pages
 // through in a stable order until a short page comes back.
+// A whole table, a page of 1000 at a time (Supabase returns at most 1000 rows a request).
+async function sbTableAllRows(table){
+  const out = [];
+  for(let from=0; ; from+=1000){
+    const q = sb.from(table).select('*');
+    if(typeof q.range!=='function' || typeof q.order!=='function'){ const r = await q; if(r.error) throw new Error(r.error.message); return r.data||[]; }
+    const r = await q.order('id').range(from, from+999);
+    if(r.error) throw new Error(r.error.message);
+    const rows = r.data||[];
+    out.push(...rows);
+    if(rows.length<1000) return out;
+  }
+}
+// rota_days + rota_theatres rows -> the page's days
+function rotaDaysFromRows(days, theatres){
+  const byDay = new Map();
+  (theatres||[]).forEach(t=>{ if(!byDay.has(t.day_id)) byDay.set(t.day_id, {}); byDay.get(t.day_id)[t.theatre_number] = t; });
+  return (days||[]).map(d=>{
+    const day = {date:d.date, updatedAt:d.updated_at, theatres:Number(d.theatres)||0, notes:d.notes||'',
+      acks:d.acks||{}, times:d.times||{}, people:Array.isArray(d.people)?d.people:[], lists:Array.isArray(d.lists)?d.lists:[], rooms:{}};
+    const mine = byDay.get(d.id) || {};
+    [1,2,3].forEach(n=>{
+      const th = mine[n] || {};
+      day.rooms[n] = {running:!!th.running, tags:Array.isArray(th.tags)?th.tags:[], laNoAnaes:!!th.la_no_anaesthetist,
+        startTime: th.start_time ? String(th.start_time).slice(0,5) : '',   // "07:30:00" -> "07:30"
+        detail:th.detail||'', colour:th.colour||'', cases:Array.isArray(th.cases)?th.cases:[]};
+    });
+    return day;
+  });
+}
 async function sbRpcAllRows(name){
   const out = [];
   for(let from=0; ; from+=1000){
@@ -14390,25 +15672,21 @@ async function api(payload){
           Code:l.code, Name:l.name, Qty:l.qty, UnitCost:l.unit_cost, LineCost:l.line_cost, By:l.by}));
       }
     }
-    let rota = [];
+    let rota = [], rotaMonths = [];
     if(has('rota.view')){
-      const [{data: days, error: dErr}, {data: theatres, error: tErr}] = await Promise.all([
-        sb.from('rota_days').select('*'), sb.from('rota_theatres').select('*')
-      ]);
-      if(dErr) throw new Error(dErr.message); if(tErr) throw new Error(tErr.message);
+      // every row, a page of 1000 at a time: Supabase returns at most 1000 rows a request, and
+      // each saved day has three room rows, so a year of bookings is well past it
+      const [days, theatres] = await Promise.all([sbTableAllRows('rota_days'), sbTableAllRows('rota_theatres')]);
       // the people model (migration 20261016100000_rota_people_model.sql); the old slot columns
       // are history only and are not read
-      rota = (days||[]).map(d=>{
-        const day = {date:d.date, updatedAt:d.updated_at, theatres:Number(d.theatres)||0, notes:d.notes||'',
-          acks:d.acks||{}, times:d.times||{}, people:Array.isArray(d.people)?d.people:[], rooms:{}};
-        [1,2,3].forEach(n=>{
-          const th = (theatres||[]).find(t=>t.day_id===d.id && t.theatre_number===n) || {};
-          day.rooms[n] = {running:!!th.running, tags:Array.isArray(th.tags)?th.tags:[], laNoAnaes:!!th.la_no_anaesthetist,
-            startTime: th.start_time ? String(th.start_time).slice(0,5) : '',   // "07:30:00" -> "07:30"
-            detail:th.detail||'', colour:th.colour||'', cases:Array.isArray(th.cases)?th.cases:[]};
-        });
-        return day;
-      });
+      rota = rotaDaysFromRows(days, theatres);
+      // months open for staffing (Bookings). Not fatal: without them every month from December
+      // 2026 is simply "not open"
+      try{
+        const mr = await sb.rpc('rota_months_get');
+        if(mr && mr.error) console.warn('rota months not loaded:', mr.error.message);
+        else if(mr && Array.isArray(mr.data)) rotaMonths = mr.data;
+      }catch(e){ console.warn('rota months not loaded:', e && e.message); }
     }
     const samples = (sampRes.data||[]).map(s=>{
       const c = s.sample_collections||{};
@@ -14455,7 +15733,7 @@ async function api(payload){
       assets, gasChecks: (gasRes.data||[]).map(gasToSheetRow),
       settings: (setRes.data||[]).map(s=>({Key:s.key, Value:s.value, Description:s.description})),
       procedures, procLines, users,
-      rota, samples, surgeons: surgRes.data||[], serverTime: new Date().toISOString()};
+      rota, rotaMonths, samples, surgeons: surgRes.data||[], serverTime: new Date().toISOString()};
   }
 
   if(a==='getTransactions'){
@@ -14859,7 +16137,12 @@ async function api(payload){
       if(String(error.message||'').includes('ROTA_CONFLICT')) throw new Error('ROTA_CONFLICT');
       throw new Error(error.message);
     }
-    return {ok:true, updatedAt: data.updated_at, people: data.people, theatres: data.theatres};
+    return {ok:true, updatedAt: data.updated_at, people: data.people, lists: data.lists, theatres: data.theatres};
+  }
+  if(a==='rotaMonthSet'){
+    const {data, error} = await sb.rpc('rota_month_set', {p_month: payload.month+'-01', p_status: payload.status});
+    if(error) throw new Error(error.message);
+    return Array.isArray(data) ? data : [];
   }
 
   // ---- rota texts (see migration 20260930100000_rota_sms.sql) ----
@@ -15038,6 +16321,7 @@ async function loadAll(){
     state.users = (data.users||[]).map(u=>({username:String(u.Username||''), name:String(u.DisplayName||''),
       role:String(u.Role||'common'), active:String(u.Active||'')}));
     state.rota = (data.rota||[]).map(r=>{ const d = rotaNormDay(r); d.date = rotaSheetDate(d.date); return d; });
+    state.rotaMonths = Array.isArray(data.rotaMonths) ? data.rotaMonths : [];
     if(typeof updateRotaBadge==='function') updateRotaBadge();
     // Running cases: this device's own copies (carts, save state) are captured BEFORE the list
     // is replaced, then the room map is rebuilt from the database (procRebuildRooms).
@@ -15748,7 +17032,7 @@ const VIEW_KEY = {dashboard:'dashboard.view', 'dash-low':'dashboard.view', 'dash
   stocktake:'stocktake.view', values:'costs.view', itemusage:'itemusage.view', obsolete:'obsolete.manage', stores:'stores.manage',
   offsite:'stores.manage', services:'stores.manage', procedures:'proc.use', samples:'samples.view', theatreward:'tw.view',
   billing:'billing.view', tml:'tml.manage', util:'util.view', assets:'assets.manage', stickers:'stickers.view', labels:'stock.manage',
-  rota:'rota.view', rotaalloc:'rota.view', rotastaff:'rota.staff'};
+  rota:'rota.view', rotabook:'rota.view', rotaalloc:'rota.view', rotastaff:'rota.staff'};
 function viewAllowed(v){
   if(v==='security') return isDeveloper();   // Security group: developers only, never tickable
   { const t = permTick(VIEW_KEY[v]); if(t!==null) return t; }
@@ -15774,6 +17058,7 @@ function viewAllowed(v){
   if(v==='rota') return isSuperadmin();
   if(v==='rotastaff') return isSuperadmin();   // Staff database: child of Rota, same gate
   if(v==='rotaalloc') return isSuperadmin();   // Allocation: child of Rota, same gate
+  if(v==='rotabook') return isSuperadmin();    // Bookings: child of Rota, same gate
   return true;
 }
 function applyNavPerms(){
@@ -15823,10 +17108,10 @@ function navGroupKey(ev, g){
 function rotaSubPref(){ try{ return localStorage.getItem('bollin_rota_sub'); }catch(e){ return null; } }
 function rotaSubShown(){
   const p = rotaSubPref();
-  return currentView==='rotastaff' || currentView==='rotaalloc' || p==='1' || (p!=='0' && currentView==='rota');
+  return currentView==='rotastaff' || currentView==='rotaalloc' || currentView==='rotabook' || p==='1' || (p!=='0' && currentView==='rota');
 }
 function applyRotaSub(){
-  const kids = [document.getElementById('navRotaAlloc'), document.getElementById('navRotaStaff')].filter(c=>c && c.classList);
+  const kids = [document.getElementById('navRotaBook'), document.getElementById('navRotaAlloc'), document.getElementById('navRotaStaff')].filter(c=>c && c.classList);
   const caret = document.getElementById('rotaSubCaret');
   if(!kids.length) return;
   const open = rotaSubShown();
