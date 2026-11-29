@@ -318,6 +318,15 @@
   /* Bookings: the Excel-style grid */
   .bkwrap{position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:calc(100vh - 250px);outline:none}
   .bkt{border-collapse:separate;border-spacing:0;font-size:12.5px;user-select:none}
+  /* The app's general table rules clip a table (overflow:hidden, which stops position:sticky, so
+     the role column and headers would scroll away) and turn tables into stacked cards on a phone.
+     This grid stays a grid, with its role column and headers pinned, at every width. */
+  .bkt{display:table;overflow:visible;width:auto;border:none;border-radius:0;background:var(--card)}
+  .bkt thead{display:table-header-group}
+  .bkt tbody{display:table-row-group;width:auto}
+  .bkt tr{display:table-row;width:auto;background:none;border:none;border-radius:0;margin:0;padding:0}
+  .bkt th,.bkt td{display:table-cell;width:auto}
+  .bkt tbody td::before{content:none;display:none}
   .bkt th,.bkt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px 6px;vertical-align:top;text-align:left}
   .bkt thead th{position:sticky;background:var(--mist);z-index:2}
   .bkt thead tr:first-child th{top:0;height:24px}
