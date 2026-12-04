@@ -855,6 +855,9 @@
   .tmlneed{border-color:var(--red) !important}
   .tmlwrap{overflow-x:auto;max-width:100%}
   .tmltable{white-space:nowrap}
+  .tmltable tr.tmlsel td{background:var(--ok-bg)}
+  .tmlwho{font-size:12.5px;color:var(--ink-soft);font-weight:400}
+  .tmlcopy{margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px}
   .tmltotal td{font-weight:800}
   #main .tmlbtns input,#main .tmlbtns select{padding:7px 9px;border:1px solid var(--line);border-radius:8px}
   .tmlroot .fld input:not([type=checkbox]),.tmlroot .fld select,.tmlroot input[type=search]{padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);max-width:100%}
@@ -13024,6 +13027,7 @@ function tmlTermsOf(company, surgeon){
     maxHours:Number(company.maxHours), countFrom:company.countFrom||'finish', sharedHours:Number(company.sharedHours)};
   const s = (company.surgeons||[]).find(x=>tmlKey(x.name)===tmlKey(surgeon));
   if(!s || !s.terms) return base;
+  base.own = s.name;   // this surgeon's own times and terms (the report says so)
   ['start','finish','countFrom'].forEach(k=>{ if(s.terms[k]) base[k] = s.terms[k]; });
   ['grace','rate','maxHours','sharedHours'].forEach(k=>{
     if(s.terms[k]!=='' && s.terms[k]!=null && isFinite(s.terms[k])) base[k] = Number(s.terms[k]);
@@ -13059,16 +13063,18 @@ function tmlDaily(own, periodRows, company){
     const noEnd = !withRec.length || lastIn==null || lastIn > lastRecIn;      // the last patient has no recovery time
     const end = noEnd ? null : Math.max(...withRec.map(recT));
     const last = rows.slice().sort((a,b)=>(inT(b)||0)-(inT(a)||0))[0];
+    // the terms of the surgeon whose patient was last in (their own times, if they have them)
     const t = tmlTermsOf(company, last.surgeon);
+    const whose = t.own ? ' · '+t.own+'\'s own times' : '';
     let hours = 0, amount = 0, note = 'No finish time';
     if(!noEnd && shared){
       const c = tmlCharge(end-start, t.sharedHours*60, t);
       hours = c.hours; amount = c.amount;
-      note = 'Shared theatre, own time '+tmlDur(end-start)+(c.hours ? ' (allowance '+t.sharedHours+'h)' : '');
+      note = 'Shared theatre, own time '+tmlDur(end-start)+(c.hours ? ' (allowance '+t.sharedHours+'h)' : '')+whose;
     } else if(!noEnd){
       const fin = tmlHHMM(t.finish), c = tmlCharge(end, fin, t);
       hours = c.hours; amount = c.amount;
-      note = c.hours ? tmlDur(end-fin)+' past '+t.finish : 'Finished on time';
+      note = (c.hours ? tmlDur(end-fin)+' past '+t.finish : 'Finished on time')+whose;
     }
     out.push({date, room, surgeons:[...new Set(rows.map(r=>r.surgeon))].join(' / '), start, end, shared, noEnd, hours, amount, note});
   });
@@ -13807,19 +13813,75 @@ function tmlTermFields(o, prefix, onchange){
     <div class="fld"><label>Count hours from</label><select onchange="${onchange}('countFrom',this.value)"><option value="finish"${o.countFrom!=='grace'?' selected':''}>The finish time</option><option value="grace"${o.countFrom==='grace'?' selected':''}>The end of the grace</option></select></div>
     ${num('sharedHours','Shared theatre: hours allowed',0.25)}</div>`;
 }
+// A surgeon's times and terms: their own where they have them, otherwise the company's (as tmlTermsOf).
+function tmlCoMerged(c, s){
+  const m = Object.assign({}, c);
+  if(s && s.terms) Object.keys(s.terms).forEach(k=>{ if(s.terms[k]!=='' && s.terms[k]!=null) m[k] = s.terms[k]; });
+  return m;
+}
+function tmlHoursText(o){ return o.finish ? (o.start ? o.start+'–'+o.finish : 'until '+o.finish) : '—'; }
+function tmlScrollTo(id){ setTimeout(()=>{ const el = document.getElementById(id); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 0); }
+// Every company, each with Edit and Delete
+function tmlCosTableHtml(){
+  const cs = tmlCos();
+  const rows = cs.map(x=>{
+    const own = (x.surgeons||[]).filter(s=>s.terms).length, l = tmlList(x.defaultListId);
+    return `<tr${tml.co && tml.co.id===x.id ? ' class="tmlsel"' : ''}><td><strong>${twEsc(x.name)}</strong></td><td>${x.active ? 'Active' : 'Not active'}</td>
+      <td>${(x.surgeons||[]).length}${own ? ' ('+own+' with own times)' : ''}</td><td>${twEsc(tmlHoursText(x))}</td><td>${l ? twEsc(l.name) : '—'}</td>
+      <td><span class="tmlbtns" style="justify-content:flex-end"><button class="btn" onclick="tmlCoOpen('${x.id}');tmlScrollTo('tmlCoEdit')">Edit</button><button class="btn" onclick="tmlCoDelete('${x.id}')">Delete</button></span></td></tr>`;
+  }).join('');
+  return `<div class="gaspanel"><h2>Companies (${cs.length})</h2>
+    ${cs.length ? `<div class="tmlwrap"><table class="tmltable"><thead><tr><th>Company</th><th>Status</th><th>Surgeons</th><th>Hours</th><th>Default item list</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub">No companies yet.</div>'}
+    <div class="tmlbtns" style="margin-top:8px"><button class="btn" onclick="tmlCoNew();tmlScrollTo('tmlCoEdit')">＋ New company</button></div></div>`;
+}
+// "Copy to…": give other surgeons the same own times and terms in one go
+function tmlCoCopyOpen(i){ if(!tml.co) return; tml.co.copyFrom = tml.co.copyFrom===i ? null : i; tml.co.copySel = {}; render(); }
+function tmlCoCopyTick(j, on){ if(tml.co){ tml.co.copySel = tml.co.copySel || {}; tml.co.copySel[j] = !!on; } }
+function tmlCoCopyHtml(i){
+  const c = tml.co, others = c.surgeons.map((s, j)=>({s, j})).filter(x=>x.j!==i);
+  if(!others.length) return '<div class="sub" style="margin:6px 0 0">No other surgeons to copy to.</div>';
+  return `<div class="tmlcopy"><div class="sub" style="margin:6px 0 4px">Give these surgeons the same times and terms as ${twEsc(c.surgeons[i].name)}:</div>
+    <div class="tmlbtns">${others.map(({s, j})=>`<label class="tmlchip"><input type="checkbox" ${(c.copySel||{})[j]?'checked':''} onchange="tmlCoCopyTick(${j},this.checked)">${twEsc(s.name)}</label>`).join('')}</div>
+    <div class="tmlbtns" style="margin-top:6px"><button class="btn primary" onclick="tmlCoCopyGo(${i})">Copy</button><button class="btn" onclick="tmlCoCopyOpen(${i})">Cancel</button></div></div>`;
+}
+function tmlCoCopyGo(i){
+  const c = tml.co, src = c && c.surgeons[i];
+  if(!src || !src.terms) return;
+  const to = Object.keys(c.copySel||{}).filter(j=>c.copySel[j]).map(Number).filter(j=>j!==i && c.surgeons[j]);
+  if(!to.length){ toast('Tick the surgeons to copy to'); return; }
+  to.forEach(j=>{ c.surgeons[j].terms = JSON.parse(JSON.stringify(src.terms)); });
+  c.copyFrom = null; c.copySel = {};
+  render();
+  toast('Copied to '+to.length+' surgeon'+(to.length===1?'':'s')+'. Press Save company to keep it');
+}
 function tmlCoHtml(){
   if(!tml.co) tml.co = tmlCo(tml.form.companyId) ? JSON.parse(JSON.stringify(tmlCo(tml.form.companyId))) : tmlBlankCo();
   const c = tml.co;
-  const surgeons = c.surgeons.map((s,i)=>`<div class="tmlline" style="display:block"><div class="tmlbtns" style="justify-content:space-between"><strong>${twEsc(s.name)}</strong><span class="tmlbtns"><label class="tmlchip"><input type="checkbox" ${s.terms?'checked':''} onchange="tmlCoOwnTerms(${i},this.checked)">Own terms</label><button class="btn" onclick="tmlCoDropSurgeon(${i})">Remove</button></span></div>${s.terms?tmlTermFields(s.terms,'', 'tmlCoTerm_'+i):''}</div>`).join('');
-  c.surgeons.forEach((s,i)=>{ window['tmlCoTerm_'+i] = (k, v) => { if(tml.co && tml.co.surgeons[i] && tml.co.surgeons[i].terms) tml.co.surgeons[i].terms[k] = v; }; });
-  return `<div class="gaspanel"><div class="steprow" style="align-items:end"><div class="fld"><label>Company</label><select onchange="tmlCoOpen(this.value)"><option value="">New company</option>${tmlCos().map(x=>`<option value="${x.id}"${x.id===c.id?' selected':''}>${twEsc(x.name)}</option>`).join('')}</select></div><button class="btn" onclick="tmlCoNew()">＋ New company</button></div></div>
+  const surgeons = c.surgeons.map((s,i)=>{
+    const m = tmlCoMerged(c, s);
+    return `<div class="tmlline" style="display:block"><div class="tmlbtns" style="justify-content:space-between">
+      <span><strong>${twEsc(s.name)}</strong> <span class="tmlwho">${s.terms ? 'Own times' : 'Company times'} · ${twEsc(tmlHoursText(m))}</span></span>
+      <span class="tmlbtns"><label class="tmlchip"><input type="checkbox" ${s.terms?'checked':''} onchange="tmlCoOwnTerms(${i},this.checked)">Own times &amp; terms</label>${s.terms?`<button class="btn" onclick="tmlCoCopyOpen(${i})">Copy to…</button>`:''}<button class="btn" onclick="tmlCoDropSurgeon(${i})">Remove</button></span></div>
+      ${s.terms?`<div class="sub" id="tmlTermsText_${i}" style="margin:6px 0 0">${twEsc(tmlTermsText(m))}</div>${tmlTermFields(s.terms,'', 'tmlCoTerm_'+i)}`:''}
+      ${s.terms && c.copyFrom===i ? tmlCoCopyHtml(i) : ''}</div>`;
+  }).join('');
+  c.surgeons.forEach((s,i)=>{ window['tmlCoTerm_'+i] = (k, v) => {
+    const x = tml.co && tml.co.surgeons[i]; if(!x || !x.terms) return;
+    x.terms[k] = v;
+    const el = document.getElementById('tmlTermsText_'+i); if(el) el.textContent = tmlTermsText(tmlCoMerged(tml.co, x));
+  }; });
+  const own = c.surgeons.filter(s=>s.terms).length;
+  return tmlCosTableHtml() + `<div id="tmlCoEdit" class="gaspanel" style="border-left:4px solid var(--pine)"><h2 style="margin:0">${c.id ? 'Editing '+twEsc(c.name||'') : 'New company'}</h2>
+      <div class="sub" style="margin:4px 0 0">${c.id ? 'Change anything below, then Save company. Delete is at the bottom and in the table above.' : 'Fill in the details, the over-run terms and the surgeons, then Save company.'}</div></div>
     <div class="gaspanel"><h2>Details</h2><div class="steprow">
       <div class="fld"><label>Company name</label><input id="tmlCoName" value="${twEsc(c.name)}" onchange="tmlCoSet('name',this.value)"></div>
       <div class="fld"><label>Default item list</label><select onchange="tmlCoSet('defaultListId',this.value)"><option value="">None</option>${tmlLists().map(l=>`<option value="${l.id}"${l.id===c.defaultListId?' selected':''}>${twEsc(l.name)}</option>`).join('')}</select></div>
       <label class="tmlchip" style="align-self:end"><input type="checkbox" ${c.active?'checked':''} onchange="tmlCoSet('active',this.checked)">Active</label>
     </div></div>
     <div class="gaspanel"><h2>Over-run terms</h2><div class="sub" id="tmlTermsText">${twEsc(tmlTermsText(c))}</div>${tmlTermFields(c,'','tmlCoSetTerm')}<button class="btn" onclick="tmlDefaultsSave()">Use these for new companies</button></div>
-    <div class="gaspanel"><h2>Surgeons (${c.surgeons.length})</h2>${surgeons || '<div class="sub">No surgeons yet.</div>'}
+    <div class="gaspanel"><h2>Surgeons (${c.surgeons.length}${own ? ', '+own+' with own times' : ''})</h2>
+      <div class="sub" style="margin:0 0 6px">A surgeon on different hours (a different start or finish in the contract) gets <strong>Own times &amp; terms</strong>; everyone else uses the company's. "Copy to…" gives the same times to other surgeons. On a day, a theatre is charged on the times of the surgeon whose patient was last in.</div>
+      ${surgeons || '<div class="sub">No surgeons yet.</div>'}
       <div class="steprow" style="align-items:end;margin-top:10px"><div class="fld"><label>Add a surgeon</label><input id="tmlCoAdd" list="tmlCoNames" placeholder="Start typing a name" onkeydown="if(event.key==='Enter')tmlCoAddSurgeon()"><datalist id="tmlCoNames">${tmlKnownNames().map(n=>`<option value="${twEsc(n)}">`).join('')}</datalist></div><button class="btn" onclick="tmlCoAddSurgeon()">Add</button></div>
     </div>
     <div class="tmlbtns"><button class="btn primary" id="tmlCoSave" onclick="tmlCoSave()">Save company</button>${c.id?`<button class="btn" onclick="tmlCoDelete()">Delete company</button>`:''}</div>`;
@@ -13829,9 +13891,10 @@ function tmlCoAddSurgeon(){
   if(!n){ toast('Type or choose a surgeon'); return; }
   if(!tml.co.surgeons.some(s=>tmlKey(s.name)===tmlKey(n))) tml.co.surgeons.push({name:n, terms:null});
   tml.co.surgeons.sort((a,b)=>a.name.localeCompare(b.name));
+  tml.co.copyFrom = null; tml.co.copySel = {};   // positions moved
   render();
 }
-function tmlCoDropSurgeon(i){ tml.co.surgeons.splice(i, 1); render(); }
+function tmlCoDropSurgeon(i){ tml.co.surgeons.splice(i, 1); tml.co.copyFrom = null; tml.co.copySel = {}; render(); }
 function tmlCoOwnTerms(i, on){
   const c = tml.co, s = c.surgeons[i];
   if(!s) return;
@@ -13851,14 +13914,20 @@ async function tmlCoSave(){
     toast('Company saved');
   }catch(e){ toast('Could not save: '+e.message); }
 }
-async function tmlCoDelete(){
-  const c = tml.co;
-  if(!c.id || !confirm('Delete '+c.name+'? Its surgeon list, terms and removals go too. Item lists are kept.')) return;
+// id: from the table; none: the company being edited
+async function tmlCoDelete(id){
+  const c = id ? tmlCo(id) : tml.co;
+  if(!c || !c.id) return;
+  const n = (c.surgeons||[]).length, lists = tmlLists().filter(l=>l.companyId===c.id).map(l=>l.name);
+  if(!confirm('Delete the company "'+c.name+'"?\n\nIts '+n+' surgeon'+(n===1?'':'s')+', their own times and its removals go too. Item lists are kept'
+    +(lists.length ? ' ('+lists.join(', ')+' will be for any company)' : '')+'.')) return;
   try{
     await tmlRpc('tml_company_delete', {p_id:c.id});
-    tml.co = null; tml.form.companyId = ''; tml.report = null; tml.step = 'setup';
+    if(tml.form.companyId===c.id){ tml.form.companyId = ''; tml.report = null; tml.step = 'setup'; }
+    const editing = !!(tml.co && tml.co.id===c.id);
+    if(editing) tml.co = null;
     await tmlLoad(true);
-    tmlCoOpen(tml.form.companyId);
+    if(editing) tmlCoOpen(tml.form.companyId); else render();
     toast('Company deleted');
   }catch(e){ toast('Could not delete: '+e.message); }
 }
@@ -13901,7 +13970,8 @@ function tmlListHtml(){
   }).join('');
   const q = tmlKey(l.q), inList = new Set(l.items.map(x=>x.itemId));
   const hits = q.length>=2 ? (state.items||[]).filter(i=>!i.obsolete && !inList.has(i._row) && (tmlKey(i.name).includes(q) || tmlKey(i.code).includes(q) || tmlKey(i.barcode).includes(q))).slice(0,30) : [];
-  return `<div class="gaspanel"><div class="steprow" style="align-items:end"><div class="fld"><label>Item list</label><select onchange="tmlListOpen(this.value)"><option value="">New list</option>${tmlLists().map(x=>`<option value="${x.id}"${x.id===l.id?' selected':''}>${twEsc(x.name)}</option>`).join('')}</select></div><button class="btn" onclick="tmlListNew()">＋ New list (starts with all services)</button></div></div>
+  return tmlListsTableHtml() + `<div id="tmlLiEdit" class="gaspanel" style="border-left:4px solid var(--pine)"><h2 style="margin:0">${l.id ? 'Editing '+twEsc(l.name||'') : 'New list'}</h2>
+      <div class="sub" style="margin:4px 0 0">${l.id ? 'Change the name, items or prices below, then Save list. Delete is at the bottom and in the table above.' : 'Name the list, choose its items and prices, then Save list.'}</div></div>
     <div class="gaspanel"><h2>Details</h2><div class="steprow">
       <div class="fld"><label>List name</label><input id="tmlLiName" value="${twEsc(l.name)}" onchange="tmlLiSet('name',this.value)"></div>
       <div class="fld"><label>For company (optional)</label><select onchange="tmlLiSet('companyId',this.value)"><option value="">Any</option>${tmlCos().map(x=>`<option value="${x.id}"${x.id===l.companyId?' selected':''}>${twEsc(x.name)}</option>`).join('')}</select></div>
@@ -13917,6 +13987,19 @@ function tmlListHtml(){
     <div class="gaspanel"><h2>Items (${l.items.filter(x=>x.selected).length} ticked of ${l.items.length})</h2>
       <div class="tmlwrap"><table class="tmltable"><thead><tr><th></th><th>Item</th><th>Tracker</th><th>Code</th><th>Purchase</th><th>Tracker / Services</th><th>This list's price</th><th>From</th><th></th></tr></thead><tbody>${tr||'<tr><td colspan="9">No items yet.</td></tr>'}</tbody></table></div></div>
     <div class="tmlbtns"><button class="btn primary" id="tmlLiSave" onclick="tmlLiSave()">Save list</button>${l.id?`<button class="btn" onclick="tmlLiDelete()">Delete list</button>`:''}</div>`;
+}
+// Every item list, each with Edit and Delete
+function tmlListsTableHtml(){
+  const ls = tmlLists();
+  const rows = ls.map(x=>{
+    const co = tmlCo(x.companyId), users = tmlCos().filter(c=>c.defaultListId===x.id).map(c=>c.name);
+    return `<tr${tml.li && tml.li.id===x.id ? ' class="tmlsel"' : ''}><td><strong>${twEsc(x.name)}</strong></td><td>${co ? twEsc(co.name) : 'Any'}</td><td>${x.surgeon ? twEsc(x.surgeon) : '—'}</td>
+      <td>${(x.items||[]).filter(i=>i.selected).length} of ${(x.items||[]).length}</td><td>${users.length ? twEsc(users.join(', ')) : '—'}</td>
+      <td><span class="tmlbtns" style="justify-content:flex-end"><button class="btn" onclick="tmlListOpen('${x.id}');tmlScrollTo('tmlLiEdit')">Edit</button><button class="btn" onclick="tmlLiDelete('${x.id}')">Delete</button></span></td></tr>`;
+  }).join('');
+  return `<div class="gaspanel"><h2>Item lists (${ls.length})</h2>
+    ${ls.length ? `<div class="tmlwrap"><table class="tmltable"><thead><tr><th>List</th><th>For company</th><th>For surgeon</th><th>Items ticked</th><th>Default list of</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="sub">No lists yet.</div>'}
+    <div class="tmlbtns" style="margin-top:8px"><button class="btn" onclick="tmlListNew();tmlScrollTo('tmlLiEdit')">＋ New list (starts with all services)</button></div></div>`;
 }
 function tmlLiHitsHtml(hits, q){
   if(String(q||'').trim().length<2) return '';
@@ -13979,13 +14062,17 @@ async function tmlLiSave(){
     toast('List saved');
   }catch(e){ toast('Could not save: '+e.message); }
 }
-async function tmlLiDelete(){
-  const l = tml.li;
-  if(!l.id || !confirm('Delete the list "'+l.name+'" and its prices?')) return;
+// id: from the table; none: the list being edited
+async function tmlLiDelete(id){
+  const l = id ? tmlList(id) : tml.li;
+  if(!l || !l.id) return;
+  const users = tmlCos().filter(c=>c.defaultListId===l.id).map(c=>c.name);
+  if(!confirm('Delete the list "'+l.name+'" and all its prices?'
+    +(users.length ? '\n\n'+users.join(', ')+(users.length===1 ? ' uses' : ' use')+' it as the default item list and will then have none.' : ''))) return;
   try{
     await tmlRpc('tml_list_delete', {p_id:l.id});
     if(tml.form.listId===l.id){ tml.form.listId = ''; tml.report = null; tml.step = 'setup'; }
-    tml.li = null;
+    if(tml.li && tml.li.id===l.id) tml.li = null;
     await tmlLoad(true);
     render();
     toast('List deleted');

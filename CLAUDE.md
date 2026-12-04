@@ -414,7 +414,17 @@ same Google Sheet** (his choice over moving it to Supabase).
   recovery. If the last patient has no recovery time, nothing is guessed and it is flagged.
   - **A shared theatre** (anyone not in this report in that room that day, including a removed
     private patient) is charged only on the company's own time past its shared-theatre allowance.
-  - Terms are per company, and a surgeon can have their own.
+  - Terms are per company, and a surgeon can have their own (**Own times & terms**: a different
+    start / finish, grace, rate…; a box left empty falls back to the company's). "Copy to…" gives
+    other surgeons the same own times in one go, so a company whose contract has two sets of hours
+    stays one company (Yasar's choice, December 2026). A theatre's day is charged on the times of
+    the surgeon whose patient was **last in**, and the Daily note says "· X's own times" when
+    those were a surgeon's own (`tmlTermsOf` sets `own`).
+- **Companies & surgeons and Item lists & prices** each start with a table of every company / list
+  with **Edit** and **Delete** on its row (`tmlCosTableHtml`, `tmlListsTableHtml`), above the editor
+  ("Editing X"). `tmlCoDelete(id)` / `tmlLiDelete(id)` take the row's id (none = the one being
+  edited) and say what goes with it: a company's surgeons, own times and removals (its lists are
+  kept, for any company); which company loses a list as its default.
 - **Price order:** the list's own price for that date, then Services, then the price on the line at
   the time. A line from before an item had a price is **not** charged at today's price: it is flagged
   (`beforePrice`) until the list gives it a price. Unit cost is never charged, only compared.
